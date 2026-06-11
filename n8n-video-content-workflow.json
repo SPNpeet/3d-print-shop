@@ -1,0 +1,1282 @@
+{
+  "name": "24/7 Automated Video Content Creation & Posting System",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Daily 8AM Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 300]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.GOOGLE_SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Sheet1"
+        },
+        "options": {}
+      },
+      "id": "read-google-sheets",
+      "name": "Read Content Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [220, 300],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "google-sheets-cred",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "filter-status",
+              "leftValue": "={{ $json.Status }}",
+              "rightValue": "Pending",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "filter-pending",
+      "name": "Filter Pending Rows",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "set-character",
+              "name": "character",
+              "value": "={{ $json.Character }}",
+              "type": "string"
+            },
+            {
+              "id": "set-topic",
+              "name": "topic",
+              "value": "={{ $json.Topic }}",
+              "type": "string"
+            },
+            {
+              "id": "set-row-number",
+              "name": "row_number",
+              "value": "={{ $json.row_number }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-input-fields",
+      "name": "Extract Input Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [660, 300]
+    },
+    {
+      "parameters": {
+        "resource": "chat",
+        "operation": "message",
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "You are an expert video prompt engineer specializing in AI-generated vertical video content (9:16 aspect ratio).\n\nGiven the following inputs:\n- Character: {{ $json.character }}\n- Topic: {{ $json.topic }}\n\nGenerate a highly detailed, cinematic prompt for an AI video generation tool. The prompt must include:\n1. A vivid visual description of the character (appearance, clothing, expression, posture)\n2. The setting/environment in rich detail (lighting, colors, atmosphere)\n3. Camera angle and movement instructions (e.g., slow zoom, dolly shot, eye-level)\n4. Motion and action description for the character\n5. Mood and tone descriptors\n6. Style references (e.g., \"cinematic\", \"anime\", \"photorealistic\")\n\nOutput ONLY the expanded prompt text, nothing else. Keep it under 500 words."
+            }
+          ]
+        },
+        "options": {
+          "temperature": 0.8
+        }
+      },
+      "id": "prompt-expander",
+      "name": "AI Prompt Expander",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [880, 300],
+      "credentials": {
+        "openAiApi": {
+          "id": "openai-cred",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "set-expanded-prompt",
+              "name": "expanded_prompt",
+              "value": "={{ $json.message.content }}",
+              "type": "string"
+            },
+            {
+              "id": "keep-character",
+              "name": "character",
+              "value": "={{ $('Extract Input Fields').item.json.character }}",
+              "type": "string"
+            },
+            {
+              "id": "keep-topic",
+              "name": "topic",
+              "value": "={{ $('Extract Input Fields').item.json.topic }}",
+              "type": "string"
+            },
+            {
+              "id": "keep-row",
+              "name": "row_number",
+              "value": "={{ $('Extract Input Fields').item.json.row_number }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-expanded-prompt",
+      "name": "Store Expanded Prompt",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1100, 300]
+    },
+    {
+      "parameters": {
+        "resource": "chat",
+        "operation": "message",
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "You are a professional short-form video scriptwriter.\n\nBased on the following expanded video prompt, write:\n1. A short, engaging VIDEO SCRIPT (30-60 seconds) for a vertical 9:16 format video. Break it into 3-5 sequential scenes with visual directions.\n2. A VOICE-OVER SCRIPT that narrates the video. It should be conversational, engaging, and match the scene transitions.\n\nExpanded Prompt:\n{{ $json.expanded_prompt }}\n\nCharacter: {{ $json.character }}\nTopic: {{ $json.topic }}\n\nRespond in this exact JSON format:\n{\n  \"video_script\": [\n    {\"scene\": 1, \"duration\": \"5s\", \"visual\": \"...\", \"action\": \"...\"},\n    {\"scene\": 2, \"duration\": \"8s\", \"visual\": \"...\", \"action\": \"...\"}\n  ],\n  \"voice_script\": \"The complete voice-over narration text here.\",\n  \"total_duration\": \"45s\"\n}\n\nOutput ONLY valid JSON, no markdown."
+            }
+          ]
+        },
+        "options": {
+          "temperature": 0.7,
+          "response_format": "json_object"
+        }
+      },
+      "id": "script-generator",
+      "name": "AI Script Generator",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [1320, 300],
+      "credentials": {
+        "openAiApi": {
+          "id": "openai-cred",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "set-video-script",
+              "name": "video_script",
+              "value": "={{ JSON.parse($json.message.content).video_script }}",
+              "type": "string"
+            },
+            {
+              "id": "set-voice-script",
+              "name": "voice_script",
+              "value": "={{ JSON.parse($json.message.content).voice_script }}",
+              "type": "string"
+            },
+            {
+              "id": "keep-expanded-prompt-2",
+              "name": "expanded_prompt",
+              "value": "={{ $('Store Expanded Prompt').item.json.expanded_prompt }}",
+              "type": "string"
+            },
+            {
+              "id": "keep-character-2",
+              "name": "character",
+              "value": "={{ $('Store Expanded Prompt').item.json.character }}",
+              "type": "string"
+            },
+            {
+              "id": "keep-topic-2",
+              "name": "topic",
+              "value": "={{ $('Store Expanded Prompt').item.json.topic }}",
+              "type": "string"
+            },
+            {
+              "id": "keep-row-2",
+              "name": "row_number",
+              "value": "={{ $('Store Expanded Prompt').item.json.row_number }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-scripts",
+      "name": "Store Scripts",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1540, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.elevenlabs.io/v1/text-to-speech/{{ $env.ELEVENLABS_VOICE_ID }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Accept",
+              "value": "audio/mpeg"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"text\": \"{{ $json.voice_script }}\",\n  \"model_id\": \"eleven_multilingual_v2\",\n  \"voice_settings\": {\n    \"stability\": 0.5,\n    \"similarity_boost\": 0.75,\n    \"style\": 0.3\n  }\n}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "audio_data"
+            }
+          },
+          "timeout": 60000
+        }
+      },
+      "id": "elevenlabs-tts",
+      "name": "Generate Voice (ElevenLabs)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1760, 160],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "elevenlabs-cred",
+          "name": "ElevenLabs API Key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.klingai.com/v1/videos/text2video",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"prompt\": \"{{ $json.expanded_prompt }}\",\n  \"negative_prompt\": \"blurry, low quality, distorted, watermark, text overlay\",\n  \"cfg_scale\": 0.5,\n  \"mode\": \"std\",\n  \"aspect_ratio\": \"9:16\",\n  \"duration\": \"5\"\n}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "kling-submit-video",
+      "name": "Submit Video Generation (Kling AI)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1760, 440],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "kling-cred",
+          "name": "Kling AI API Key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "set-task-id",
+              "name": "video_task_id",
+              "value": "={{ $json.data.task_id }}",
+              "type": "string"
+            },
+            {
+              "id": "keep-all-fields",
+              "name": "expanded_prompt",
+              "value": "={{ $('Store Scripts').item.json.expanded_prompt }}",
+              "type": "string"
+            },
+            {
+              "id": "keep-video-script",
+              "name": "video_script",
+              "value": "={{ $('Store Scripts').item.json.video_script }}",
+              "type": "string"
+            },
+            {
+              "id": "keep-voice-script",
+              "name": "voice_script",
+              "value": "={{ $('Store Scripts').item.json.voice_script }}",
+              "type": "string"
+            },
+            {
+              "id": "keep-char-3",
+              "name": "character",
+              "value": "={{ $('Store Scripts').item.json.character }}",
+              "type": "string"
+            },
+            {
+              "id": "keep-topic-3",
+              "name": "topic",
+              "value": "={{ $('Store Scripts').item.json.topic }}",
+              "type": "string"
+            },
+            {
+              "id": "keep-row-3",
+              "name": "row_number",
+              "value": "={{ $('Store Scripts').item.json.row_number }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-task-id",
+      "name": "Store Video Task ID",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1980, 440]
+    },
+    {
+      "parameters": {
+        "amount": 60,
+        "unit": "seconds"
+      },
+      "id": "wait-for-video",
+      "name": "Wait 60s for Video",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [2200, 440]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.klingai.com/v1/videos/text2video/{{ $('Store Video Task ID').item.json.video_task_id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "poll-video-status",
+      "name": "Check Video Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2420, 440],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "kling-cred",
+          "name": "Kling AI API Key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "check-completed",
+              "leftValue": "={{ $json.data.task_status }}",
+              "rightValue": "succeed",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-video-ready",
+      "name": "Video Ready?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [2640, 440]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.data.task_result.videos[0].url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "video_data"
+            }
+          },
+          "timeout": 120000
+        }
+      },
+      "id": "download-video",
+      "name": "Download Video MP4",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2860, 340]
+    },
+    {
+      "parameters": {
+        "operation": "rename",
+        "options": {},
+        "renameKeys": {
+          "keys": [
+            {
+              "currentKey": "video_data",
+              "newKey": "data"
+            }
+          ]
+        }
+      },
+      "id": "rename-video-binary",
+      "name": "Prepare Video Binary",
+      "type": "n8n-nodes-base.moveBinaryData",
+      "typeVersion": 1,
+      "position": [3080, 340]
+    },
+    {
+      "parameters": {
+        "resource": "chat",
+        "operation": "message",
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "You are a social media expert specializing in viral short-form video content.\n\nBased on the following video script, create:\n1. A short, engaging caption (max 150 characters) that hooks viewers\n2. 15-20 relevant hashtags mixing popular and niche tags\n3. A call-to-action line\n\nVideo Script:\n{{ $('Store Scripts').item.json.video_script }}\n\nCharacter: {{ $('Store Scripts').item.json.character }}\nTopic: {{ $('Store Scripts').item.json.topic }}\n\nRespond in this exact JSON format:\n{\n  \"caption\": \"The engaging caption text\",\n  \"hashtags\": \"#tag1 #tag2 #tag3 ...\",\n  \"cta\": \"Follow for more!\",\n  \"full_caption\": \"Caption + CTA + Hashtags combined\"\n}\n\nOutput ONLY valid JSON."
+            }
+          ]
+        },
+        "options": {
+          "temperature": 0.8,
+          "response_format": "json_object"
+        }
+      },
+      "id": "caption-generator",
+      "name": "AI Caption & Hashtag Generator",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [3080, 160],
+      "credentials": {
+        "openAiApi": {
+          "id": "openai-cred",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "set-social-caption",
+              "name": "social_caption",
+              "value": "={{ JSON.parse($('AI Caption & Hashtag Generator').item.json.message.content).full_caption }}",
+              "type": "string"
+            },
+            {
+              "id": "keep-row-final",
+              "name": "row_number",
+              "value": "={{ $('Store Scripts').item.json.row_number }}",
+              "type": "number"
+            },
+            {
+              "id": "keep-char-final",
+              "name": "character",
+              "value": "={{ $('Store Scripts').item.json.character }}",
+              "type": "string"
+            },
+            {
+              "id": "keep-topic-final",
+              "name": "topic",
+              "value": "={{ $('Store Scripts').item.json.topic }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-final-payload",
+      "name": "Prepare Final Payload",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [3300, 300]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "outputIndex": 0,
+              "value": "facebook"
+            },
+            {
+              "outputIndex": 1,
+              "value": "instagram"
+            },
+            {
+              "outputIndex": 2,
+              "value": "tiktok"
+            }
+          ]
+        },
+        "dataType": "string",
+        "value": "=facebook",
+        "mode": "allOutputs"
+      },
+      "id": "platform-switch",
+      "name": "Post to All Platforms",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [3520, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/{{ $env.FB_PAGE_ID_1 }}/videos",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "description",
+              "value": "={{ $json.social_caption }}"
+            },
+            {
+              "name": "title",
+              "value": "={{ $json.topic }}"
+            },
+            {
+              "parameterType": "formBinaryData",
+              "name": "source",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "fb-page-1",
+      "name": "Post to Facebook Page 1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [3740, 60],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "fb-page-cred",
+          "name": "Facebook Page Access Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/{{ $env.FB_PAGE_ID_2 }}/videos",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "description",
+              "value": "={{ $json.social_caption }}"
+            },
+            {
+              "name": "title",
+              "value": "={{ $json.topic }}"
+            },
+            {
+              "parameterType": "formBinaryData",
+              "name": "source",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "fb-page-2",
+      "name": "Post to Facebook Page 2",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [3960, 60],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "fb-page-2-cred",
+          "name": "Facebook Page 2 Access Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/{{ $env.IG_BUSINESS_ACCOUNT_ID }}/media",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"media_type\": \"REELS\",\n  \"video_url\": \"{{ $json.hosted_video_url }}\",\n  \"caption\": \"{{ $json.social_caption }}\",\n  \"share_to_feed\": true\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "ig-create-container",
+      "name": "Instagram Create Reel Container",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [3740, 300],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ig-cred",
+          "name": "Instagram Graph API Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 30,
+        "unit": "seconds"
+      },
+      "id": "wait-ig-processing",
+      "name": "Wait for IG Processing",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [3960, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/{{ $env.IG_BUSINESS_ACCOUNT_ID }}/media_publish",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"creation_id\": \"{{ $('Instagram Create Reel Container').item.json.id }}\"\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "ig-publish",
+      "name": "Instagram Publish Reel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [4180, 300],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ig-cred",
+          "name": "Instagram Graph API Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://open.tiktokapis.com/v2/post/publish/inbox/video/init/",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json; charset=UTF-8"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"post_info\": {\n    \"title\": \"{{ $json.social_caption }}\",\n    \"privacy_level\": \"PUBLIC_TO_EVERYONE\",\n    \"disable_duet\": false,\n    \"disable_comment\": false,\n    \"disable_stitch\": false\n  },\n  \"source_info\": {\n    \"source\": \"PULL_FROM_URL\",\n    \"video_url\": \"{{ $json.hosted_video_url }}\"\n  }\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "tiktok-post",
+      "name": "Post to TikTok",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [3740, 540],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "tiktok-cred",
+          "name": "TikTok API Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.GOOGLE_SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Status": "Success",
+            "Posted_At": "={{ $now.toISO() }}",
+            "row_number": "={{ $json.row_number }}"
+          },
+          "matchingColumns": ["row_number"]
+        },
+        "options": {}
+      },
+      "id": "update-sheet-success",
+      "name": "Update Sheet - Success",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [4400, 300],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "google-sheets-cred",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "triggerOn": "workflowFailure"
+      },
+      "id": "error-trigger",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [0, 700]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "error-msg",
+              "name": "error_message",
+              "value": "={{ $json.execution.error.message }}",
+              "type": "string"
+            },
+            {
+              "id": "error-node",
+              "name": "error_node",
+              "value": "={{ $json.execution.error.node.name }}",
+              "type": "string"
+            },
+            {
+              "id": "error-workflow",
+              "name": "workflow_name",
+              "value": "={{ $json.workflow.name }}",
+              "type": "string"
+            },
+            {
+              "id": "error-execution-id",
+              "name": "execution_id",
+              "value": "={{ $json.execution.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-error-fields",
+      "name": "Extract Error Details",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 700]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://notify-api.line.me/api/notify",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/x-www-form-urlencoded"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "message",
+              "value": "=\n🚨 WORKFLOW ERROR ALERT\n━━━━━━━━━━━━━━━━━\nWorkflow: {{ $json.workflow_name }}\nFailed Node: {{ $json.error_node }}\nError: {{ $json.error_message }}\nExecution ID: {{ $json.execution_id }}\nTime: {{ $now.toISO() }}\n━━━━━━━━━━━━━━━━━\nPlease check n8n dashboard."
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "line-notify-error",
+      "name": "Send LINE Error Alert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, 700],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "line-notify-cred",
+          "name": "LINE Notify Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.GOOGLE_SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Status": "Failed",
+            "Error_Details": "={{ $json.error_message }}",
+            "Failed_At": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": ["row_number"]
+        },
+        "options": {}
+      },
+      "id": "update-sheet-failed",
+      "name": "Update Sheet - Failed",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [660, 700],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "google-sheets-cred",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Daily 8AM Trigger": {
+      "main": [
+        [
+          {
+            "node": "Read Content Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Content Sheet": {
+      "main": [
+        [
+          {
+            "node": "Filter Pending Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Pending Rows": {
+      "main": [
+        [
+          {
+            "node": "Extract Input Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Input Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Prompt Expander",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Prompt Expander": {
+      "main": [
+        [
+          {
+            "node": "Store Expanded Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Expanded Prompt": {
+      "main": [
+        [
+          {
+            "node": "AI Script Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Script Generator": {
+      "main": [
+        [
+          {
+            "node": "Store Scripts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Scripts": {
+      "main": [
+        [
+          {
+            "node": "Generate Voice (ElevenLabs)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Submit Video Generation (Kling AI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Submit Video Generation (Kling AI)": {
+      "main": [
+        [
+          {
+            "node": "Store Video Task ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Video Task ID": {
+      "main": [
+        [
+          {
+            "node": "Wait 60s for Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 60s for Video": {
+      "main": [
+        [
+          {
+            "node": "Check Video Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Video Status": {
+      "main": [
+        [
+          {
+            "node": "Video Ready?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Video Ready?": {
+      "main": [
+        [
+          {
+            "node": "Download Video MP4",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait 60s for Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Video MP4": {
+      "main": [
+        [
+          {
+            "node": "Prepare Video Binary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Video Binary": {
+      "main": [
+        [
+          {
+            "node": "AI Caption & Hashtag Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Caption & Hashtag Generator": {
+      "main": [
+        [
+          {
+            "node": "Prepare Final Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Final Payload": {
+      "main": [
+        [
+          {
+            "node": "Post to All Platforms",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post to All Platforms": {
+      "main": [
+        [
+          {
+            "node": "Post to Facebook Page 1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Instagram Create Reel Container",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Post to TikTok",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post to Facebook Page 1": {
+      "main": [
+        [
+          {
+            "node": "Post to Facebook Page 2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post to Facebook Page 2": {
+      "main": [
+        [
+          {
+            "node": "Update Sheet - Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Instagram Create Reel Container": {
+      "main": [
+        [
+          {
+            "node": "Wait for IG Processing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for IG Processing": {
+      "main": [
+        [
+          {
+            "node": "Instagram Publish Reel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Instagram Publish Reel": {
+      "main": [
+        [
+          {
+            "node": "Update Sheet - Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post to TikTok": {
+      "main": [
+        [
+          {
+            "node": "Update Sheet - Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Extract Error Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Error Details": {
+      "main": [
+        [
+          {
+            "node": "Send LINE Error Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send LINE Error Alert": {
+      "main": [
+        [
+          {
+            "node": "Update Sheet - Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "error-trigger"
+  },
+  "staticData": null,
+  "tags": [
+    {
+      "name": "automation",
+      "id": "1"
+    },
+    {
+      "name": "video-content",
+      "id": "2"
+    },
+    {
+      "name": "social-media",
+      "id": "3"
+    }
+  ],
+  "pinData": {},
+  "versionId": "1"
+}
