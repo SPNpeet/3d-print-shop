@@ -1,0 +1,58 @@
+{
+  "name": "talking-head-thai",
+  "description": "งาน talking head ภาษาไทย — ถอดเสียง ตัดเงียบ caption SFX เตรียมเข้า CapCut",
+  "created": "2025-01-15",
+  "version": 1,
+  "steps": [
+    {
+      "order": 1,
+      "skill": "peet-transcribe",
+      "params": {
+        "lang": "th",
+        "model": "large-v3",
+        "karaoke": true
+      }
+    },
+    {
+      "order": 2,
+      "skill": "peet-analyze",
+      "params": {
+        "full": true,
+        "thumbnails": true
+      }
+    },
+    {
+      "order": 3,
+      "skill": "peet-clean-cut",
+      "params": {
+        "silence_threshold": -35,
+        "min_silence": 0.5,
+        "padding": 0.1,
+        "rough_cut": true
+      }
+    },
+    {
+      "order": 4,
+      "skill": "peet-find-assets",
+      "params": {
+        "type": "sfx",
+        "query": "whoosh transition pop notification",
+        "download": true
+      }
+    },
+    {
+      "order": 5,
+      "skill": "peet-capcut",
+      "params": {
+        "action": "prepare",
+        "ratio": "9:16"
+      }
+    }
+  ],
+  "settings": {
+    "output_ratio": "9:16",
+    "target_platform": "tiktok",
+    "language": "th",
+    "sfx_categories": ["whoosh", "pop", "notification"]
+  }
+}

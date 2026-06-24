@@ -1,0 +1,46 @@
+{
+  "name": "vlog-cut",
+  "description": "Vlog หลาย scene — scene detect rough cut เตรียม CapCut",
+  "created": "2025-01-15",
+  "version": 1,
+  "steps": [
+    {
+      "order": 1,
+      "skill": "peet-analyze",
+      "params": {
+        "full": true,
+        "thumbnails": true
+      }
+    },
+    {
+      "order": 2,
+      "skill": "peet-transcribe",
+      "params": {
+        "lang": "auto",
+        "model": "large-v3"
+      }
+    },
+    {
+      "order": 3,
+      "skill": "peet-clean-cut",
+      "params": {
+        "silence_threshold": -30,
+        "min_silence": 0.8,
+        "padding": 0.15
+      }
+    },
+    {
+      "order": 4,
+      "skill": "peet-capcut",
+      "params": {
+        "action": "prepare",
+        "ratio": "16:9"
+      }
+    }
+  ],
+  "settings": {
+    "output_ratio": "16:9",
+    "target_platform": "youtube",
+    "language": "auto"
+  }
+}
