@@ -403,6 +403,59 @@ A: CapCut ไม่รองรับ .ass โดยตรง — ใช้ .srt
 
 ---
 
+## ไฟล์ใหญ่ (เกิน 100MB / 1GB+)
+
+ไฟล์วิดีโอดิบมักใหญ่มากจนส่งทาง chat/email ไม่ได้ ใช้ `peet-transfer` ช่วย:
+
+### ดูขนาด + คำแนะนำก่อน
+```
+/peet-transfer big_video.mp4 --mode info
+```
+
+### บีบอัดให้ส่งได้ (เช่น เหลือ ≤100MB)
+```
+/peet-transfer big_video.mp4 --mode compress --target-size 100 --codec h265 --two-pass
+```
+คำนวณ bitrate จากความยาว → ได้ขนาดใกล้เป้าหมายโดยคุณภาพดีสุด
+
+### แบ่งเป็นชิ้น (สำหรับ email หรือปลายทางจำกัดขนาด)
+```
+/peet-transfer big_video.mp4 --mode split --chunk-size 24
+```
+ได้ไฟล์ `.part` หลายชิ้น + สคริปต์ `_rejoin.sh` (mac) / `_rejoin.bat` (windows) ส่งไปด้วยกัน ปลายทางรันสคริปต์รวมกลับ
+
+### อัปโหลด cloud ฟรี → ได้ลิงก์ (รองรับ 1GB+)
+```
+/peet-transfer big_video.mp4 --mode upload --service auto
+```
+| Service | Max | อายุลิงก์ |
+|---------|-----|----------|
+| GoFile | ไม่จำกัด* | จนกว่าไม่มีคนโหลด |
+| transfer.sh | 10 GB | 14 วัน |
+| Litterbox | 1 GB | 1h-3d |
+
+⚠ ไฟล์ถูกอัปขึ้นเซิร์ฟเวอร์สาธารณะ — อย่าอัปเนื้อหาส่วนตัว/ลับ (ถ้าลับให้ใช้ compress+split แทน)
+
+### ตัดต่อไฟล์ใหญ่ในเครื่อง (ไม่ต้องส่ง)
+```
+/peet-transfer big_video.mp4 --mode proxy
+```
+สร้างไฟล์ 720p เล็กไว้ตัดใน CapCut → ตอน export relink ไฟล์ต้นฉบับ full quality
+
+### เลือกวิธีไหนดี?
+
+| สถานการณ์ | วิธี |
+|-----------|------|
+| ไฟล์ > 1GB ส่งให้คนอื่น | `upload` (GoFile) |
+| ส่งทาง chat (≤100MB) | `compress --target-size 100` |
+| Email จำกัด 25MB | `split --chunk-size 24` |
+| แค่ตัดต่อในเครื่อง | `proxy` |
+| คงคุณภาพเต็มแต่เล็กลง | `compress --codec h265 --two-pass` |
+
+> หมายเหตุ: ไฟล์ใน `output/` ถูก gitignore ไว้แล้ว ไม่ commit เข้า git (GitHub จำกัด 100MB/ไฟล์)
+
+---
+
 ## Troubleshooting
 
 ### "ffmpeg not found"

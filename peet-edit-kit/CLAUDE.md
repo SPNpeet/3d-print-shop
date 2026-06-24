@@ -17,7 +17,7 @@ brew install ffmpeg  # macOS
 # Windows: choco install ffmpeg
 ```
 
-## Skills (9 ตัว)
+## Skills (10 ตัว)
 
 | Skill | คำสั่ง | หน้าที่ |
 |-------|--------|---------|
@@ -26,10 +26,21 @@ brew install ffmpeg  # macOS
 | peet-clean-cut | `/peet-clean-cut <file>` | ตัดเงียบ, rough cut, export MP4 |
 | peet-analyze | `/peet-analyze <file>` | วิเคราะห์ footage: scene detect, motion, on-screen text |
 | peet-tone | `/peet-tone <file> --mood <mood>` | ตัดตามโทน/แนว: ตลก เศร้า hype dramatic chill horror เทรนด์ TikTok meme cinematic สอน |
+| peet-transfer | `/peet-transfer <file> --mode <mode>` | จัดการ/ส่งไฟล์ใหญ่ (>100MB, 1GB+): compress, proxy, split, upload ฟรี |
 | peet-capcut | `/peet-capcut <action>` | เตรียมงานเข้า CapCut Desktop |
 | peet-video-handoff | `/peet-video-handoff <action>` | บันทึก/ใช้ซ้ำ pattern งานตัด |
 | peet-cutout | `/peet-cutout <file>` | ลบพื้นหลัง → cutout โปร่งใส |
 | peet-find-assets | `/peet-find-assets <query>` | หา SFX / เพลง / meme จากแหล่งฟรี |
+
+### peet-transfer — ส่งไฟล์ใหญ่
+
+เมื่อ user มีไฟล์ใหญ่เกิน 100MB หรือ 1GB+ ที่ต้องส่ง/แชร์:
+- `compress` — บีบอัดให้ได้ขนาดเป้าหมาย (2-pass, h265)
+- `proxy` — สร้างไฟล์เล็กสำหรับตัดต่อ แล้ว relink ของจริงตอน export
+- `split` — แบ่งเป็นชิ้น ≤ ขนาดที่กำหนด + สคริปต์ rejoin (mac/win)
+- `upload` — อัปโหลด GoFile/transfer.sh/litterbox ฟรี ได้ลิงก์ (รองรับ 1GB+)
+
+เริ่มด้วย `--mode info` เพื่อดูขนาดไฟล์ + คำแนะนำเสมอ
 
 ### peet-director — ตัวกำกับอัตโนมัติ
 

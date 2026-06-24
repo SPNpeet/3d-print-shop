@@ -1,1 +1,36 @@
+# Python
 __pycache__/
+*.pyc
+
+# Large media / generated output — keep folder structure (.gitkeep) but not files
+output/**/*.mp4
+output/**/*.mov
+output/**/*.mkv
+output/**/*.avi
+output/**/*.webm
+output/**/*.wav
+output/**/*.mp3
+output/**/*.m4a
+output/**/*.ogg
+output/**/*.png
+output/**/*.jpg
+output/**/*.jpeg
+output/**/*.webp
+output/**/*.gif
+output/**/*.part
+output/**/*.json
+output/**/*.srt
+output/**/*.ass
+output/**/*.txt
+!output/**/.gitkeep
+
+# SFX pack media (downloaded by user) — keep structure + README
+sfx-pack/**/*.mp3
+sfx-pack/**/*.wav
+sfx-pack/**/*.ogg
+!sfx-pack/**/.gitkeep
+!sfx-pack/README.md
+
+# Whisper / model caches
+*.pt
+*.onnx
