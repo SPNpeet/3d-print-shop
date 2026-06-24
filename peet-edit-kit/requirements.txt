@@ -1,0 +1,10 @@
+whisper-timestamped
+yt-dlp
+rembg
+onnxruntime
+Pillow
+librosa
+soundfile
+opencv-python-headless
+requests
+numpy

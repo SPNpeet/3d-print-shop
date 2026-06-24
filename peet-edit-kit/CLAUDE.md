@@ -1,0 +1,67 @@
+# Peet Edit Kit — Agent Video Workflow Toolkit
+
+> Workflow kit สำหรับงานวิดีโอสั้น ใช้ร่วมกับ AI agent (Claude Code, Codex, Gemini CLI, OpenCode ฯลฯ)
+
+## Quick Start
+
+```bash
+# macOS
+double-click installers/install-mac.command
+
+# Windows
+double-click installers/install-win.bat
+
+# หรือติดตั้งเอง
+pip install whisper-timestamped yt-dlp rembg onnxruntime pillow librosa soundfile opencv-python-headless
+brew install ffmpeg  # macOS
+# Windows: choco install ffmpeg
+```
+
+## Skills (7 ตัว)
+
+| Skill | คำสั่ง | หน้าที่ |
+|-------|--------|---------|
+| peet-transcribe | `/peet-transcribe <file-or-url>` | ถอดเสียง + caption ภาษาไทย + karaoke highlight |
+| peet-clean-cut | `/peet-clean-cut <file>` | ตัดเงียบ, rough cut, export MP4 |
+| peet-analyze | `/peet-analyze <file>` | วิเคราะห์ footage: scene detect, motion, on-screen text |
+| peet-capcut | `/peet-capcut <action>` | เตรียมงานเข้า CapCut Desktop |
+| peet-video-handoff | `/peet-video-handoff <action>` | บันทึก/ใช้ซ้ำ pattern งานตัด |
+| peet-cutout | `/peet-cutout <file>` | ลบพื้นหลัง → cutout โปร่งใส |
+| peet-find-assets | `/peet-find-assets <query>` | หา SFX / เพลง / meme จากแหล่งฟรี |
+
+## Output Structure
+
+```
+output/
+├── transcripts/   ← ไฟล์ .txt .srt .json จาก transcribe
+├── captions/      ← .srt .ass (karaoke) จาก transcribe
+├── cuts/          ← MP4 ที่ตัดแล้วจาก clean-cut
+├── cutouts/       ← PNG/MOV โปร่งใสจาก cutout
+├── assets/        ← SFX, เพลง, meme ที่โหลดมา
+├── analysis/      ← JSON report จาก analyze
+└── capcut-ready/  ← ไฟล์ที่เตรียมเข้า CapCut
+```
+
+## SFX Pack
+
+`sfx-pack/` มี placeholder สำหรับ sound effect 7 หมวด — ใช้ `/peet-find-assets` เพื่อเติมไฟล์จริง หรือวางไฟล์เองได้เลย
+
+## Dependencies
+
+- Python 3.10+
+- ffmpeg (ต้องอยู่ใน PATH)
+- whisper-timestamped (transcribe)
+- yt-dlp (download YouTube/TikTok)
+- rembg + onnxruntime (background removal)
+- librosa + soundfile (audio analysis)
+- opencv-python-headless (motion detect, scene detect, OCR prep)
+- pillow (image processing)
+
+## Conventions
+
+- ทุก output ลงใน `output/` subdirectory ที่เหมาะสม
+- ชื่อไฟล์ output: `{source_name}_{timestamp}_{type}.{ext}`
+- Transcripts เก็บทั้ง .txt (plain), .srt (subtitle), .json (word-level)
+- Captions .ass รองรับ karaoke highlight
+- Analysis report เป็น JSON อ่านง่ายสำหรับ agent
+- Templates เก็บ pattern งานตัดที่ save ไว้ใช้ซ้ำ
