@@ -1,0 +1,85 @@
+{
+  "mood": "educational",
+  "label": "สอน / Educational",
+  "pacing": {
+    "avg_shot": 3.0,
+    "min_shot": 1.5,
+    "max_shot": 5.0,
+    "cut_on_beat": false
+  },
+  "silence": {
+    "threshold": -33,
+    "min_silence": 0.5,
+    "padding": 0.1
+  },
+  "sfx": {
+    "categories": [
+      "pop",
+      "notification",
+      "ui"
+    ],
+    "search_queries": [
+      "pop emphasize",
+      "ding correct",
+      "buzz wrong",
+      "click ui",
+      "whoosh short"
+    ],
+    "density": "medium",
+    "at_punchlines": true,
+    "at_transitions": true
+  },
+  "zoom": {
+    "enabled": true,
+    "type": "focus",
+    "scale": 1.5,
+    "duration": 1.0,
+    "trigger": "key_point"
+  },
+  "caption": {
+    "font": "clean sans-serif",
+    "size": "medium",
+    "color": "#FFFFFF",
+    "highlight": "#00CC66",
+    "stroke": "#000000",
+    "stroke_width": 2,
+    "position": "center",
+    "animation": "word_highlight",
+    "emoji": false,
+    "style_note": "CapCut: Clean → Highlight keyword สีเขียว → Numbered steps"
+  },
+  "music": {
+    "mood_query": "light upbeat corporate background positive",
+    "energy": "light",
+    "volume": 0.2
+  },
+  "transitions": [
+    "clean_cut",
+    "slide",
+    "wipe"
+  ],
+  "speed": {
+    "filler_speed": 1.0,
+    "punchline_speed": 1.0,
+    "use_speed_ramp": false
+  },
+  "color": {
+    "keywords": [
+      "clean",
+      "bright",
+      "natural"
+    ],
+    "capcut_filter": "Clean"
+  },
+  "extras": [
+    "text_overlay_keyword",
+    "arrow_highlight",
+    "step_indicator",
+    "bullet_points"
+  ],
+  "capcut_effects": [
+    "Text Pop",
+    "Arrow",
+    "Highlight Box"
+  ]
+}

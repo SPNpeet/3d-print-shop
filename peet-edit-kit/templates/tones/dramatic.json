@@ -1,0 +1,84 @@
+{
+  "mood": "dramatic",
+  "label": "ดราม่า / Dramatic",
+  "pacing": {
+    "avg_shot": 3.0,
+    "min_shot": 0.5,
+    "max_shot": 8.0,
+    "cut_on_beat": false
+  },
+  "silence": {
+    "threshold": -35,
+    "min_silence": 0.8,
+    "padding": 0.2
+  },
+  "sfx": {
+    "categories": [
+      "whoosh",
+      "ambient"
+    ],
+    "search_queries": [
+      "dramatic boom",
+      "riser tension",
+      "reverse cymbal",
+      "dramatic sting",
+      "deep impact"
+    ],
+    "density": "medium",
+    "at_punchlines": true,
+    "at_transitions": false
+  },
+  "zoom": {
+    "enabled": true,
+    "type": "slow_push",
+    "scale": 1.15,
+    "duration": 3.0,
+    "trigger": "tension"
+  },
+  "caption": {
+    "font": "serif bold",
+    "size": "medium",
+    "color": "#FFFFFF",
+    "highlight": "#FF3333",
+    "stroke": "#000000",
+    "stroke_width": 2,
+    "position": "center",
+    "animation": "fade",
+    "emoji": false,
+    "style_note": "CapCut: Serif → Fade → สีขาว highlight แดง → ใช้ ... pause"
+  },
+  "music": {
+    "mood_query": "dark orchestral tension dramatic suspense strings",
+    "energy": "building",
+    "volume": 0.35
+  },
+  "transitions": [
+    "hard_cut",
+    "smash_to_black",
+    "l_cut"
+  ],
+  "speed": {
+    "filler_speed": 1.0,
+    "punchline_speed": 0.4,
+    "use_speed_ramp": true
+  },
+  "color": {
+    "keywords": [
+      "dark",
+      "contrast",
+      "shadow",
+      "desaturated"
+    ],
+    "capcut_filter": "Drama"
+  },
+  "extras": [
+    "black_pause_05s",
+    "echo_voice",
+    "split_screen_reveal"
+  ],
+  "capcut_effects": [
+    "Dramatic Zoom",
+    "Fade to Black",
+    "Echo"
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "mood": "asmr",
+  "label": "ASMR",
+  "pacing": {
+    "avg_shot": 6.0,
+    "min_shot": 3.0,
+    "max_shot": 15.0,
+    "cut_on_beat": false
+  },
+  "silence": {
+    "threshold": -50,
+    "min_silence": 3.0,
+    "padding": 0.5
+  },
+  "sfx": {
+    "categories": [
+      "ambient"
+    ],
+    "search_queries": [],
+    "density": "none",
+    "at_punchlines": false,
+    "at_transitions": false
+  },
+  "zoom": {
+    "enabled": true,
+    "type": "very_slow_push",
+    "scale": 1.03,
+    "duration": 10.0,
+    "trigger": "continuous"
+  },
+  "caption": {
+    "font": "thin sans",
+    "size": "tiny",
+    "color": "#AAAAAA",
+    "highlight": "#FFFFFF",
+    "stroke": "none",
+    "stroke_width": 0,
+    "position": "bottom",
+    "animation": "fade",
+    "emoji": false,
+    "style_note": "CapCut: Minimal → Tiny → Fade → แทบไม่เห็น หรือไม่ใส่ก็ได้"
+  },
+  "music": {
+    "mood_query": "",
+    "energy": "none",
+    "volume": 0
+  },
+  "transitions": [
+    "dissolve",
+    "fade"
+  ],
+  "speed": {
+    "filler_speed": 1.0,
+    "punchline_speed": 0.8,
+    "use_speed_ramp": false
+  },
+  "color": {
+    "keywords": [
+      "natural",
+      "warm",
+      "soft_light"
+    ],
+    "capcut_filter": "Soft Warm"
+  },
+  "extras": [
+    "audio_boost",
+    "noise_reduction"
+  ],
+  "capcut_effects": [
+    "Dissolve"
+  ]
+}

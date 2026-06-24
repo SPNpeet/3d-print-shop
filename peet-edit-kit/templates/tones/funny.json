@@ -1,0 +1,87 @@
+{
+  "mood": "funny",
+  "label": "ตลก / Comedy",
+  "pacing": {
+    "avg_shot": 1.0,
+    "min_shot": 0.3,
+    "max_shot": 2.0,
+    "cut_on_beat": true
+  },
+  "silence": {
+    "threshold": -30,
+    "min_silence": 0.3,
+    "padding": 0.05
+  },
+  "sfx": {
+    "categories": [
+      "pop",
+      "notification",
+      "glitch"
+    ],
+    "search_queries": [
+      "vine boom",
+      "bruh sound",
+      "record scratch",
+      "laugh track",
+      "oof",
+      "bonk"
+    ],
+    "density": "high",
+    "at_punchlines": true,
+    "at_transitions": true
+  },
+  "zoom": {
+    "enabled": true,
+    "type": "snap",
+    "scale": 2.5,
+    "duration": 0.2,
+    "trigger": "punchline"
+  },
+  "caption": {
+    "font": "bold sans-serif",
+    "size": "large",
+    "color": "#FFFFFF",
+    "highlight": "#FFD700",
+    "stroke": "#000000",
+    "stroke_width": 3,
+    "position": "center",
+    "animation": "shake",
+    "emoji": true,
+    "style_note": "CapCut: Auto Caption → Bold → Highlight คำสำคัญสีเหลือง"
+  },
+  "music": {
+    "mood_query": "funny comedy silly meme upbeat",
+    "energy": "high",
+    "volume": 0.3
+  },
+  "transitions": [
+    "jump_cut",
+    "smash_cut",
+    "whip_pan",
+    "flash"
+  ],
+  "speed": {
+    "filler_speed": 1.5,
+    "punchline_speed": 0.5,
+    "use_speed_ramp": true
+  },
+  "color": {
+    "keywords": [
+      "bright",
+      "saturated",
+      "warm"
+    ],
+    "capcut_filter": "Vivid"
+  },
+  "extras": [
+    "freeze_frame",
+    "meme_overlay",
+    "reaction_zoom",
+    "to_be_continued"
+  ],
+  "capcut_effects": [
+    "Body > Shake",
+    "Zoom In",
+    "Glitch Flash"
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "mood": "chill",
+  "label": "สบาย / Chill",
+  "pacing": {
+    "avg_shot": 3.5,
+    "min_shot": 2.0,
+    "max_shot": 6.0,
+    "cut_on_beat": false
+  },
+  "silence": {
+    "threshold": -38,
+    "min_silence": 1.0,
+    "padding": 0.2
+  },
+  "sfx": {
+    "categories": [
+      "ambient",
+      "ui"
+    ],
+    "search_queries": [
+      "soft click",
+      "gentle whoosh",
+      "nature bird",
+      "cafe ambience"
+    ],
+    "density": "minimal",
+    "at_punchlines": false,
+    "at_transitions": true
+  },
+  "zoom": {
+    "enabled": false,
+    "type": "none",
+    "scale": 1.0,
+    "duration": 0,
+    "trigger": "none"
+  },
+  "caption": {
+    "font": "rounded sans",
+    "size": "small",
+    "color": "#F5E6D3",
+    "highlight": "#A8D8EA",
+    "stroke": "none",
+    "stroke_width": 0,
+    "position": "bottom",
+    "animation": "typewriter",
+    "emoji": false,
+    "style_note": "CapCut: Rounded font → Pastel → Typewriter → ไม่ bold"
+  },
+  "music": {
+    "mood_query": "lo-fi hip hop jazz chill acoustic bossa nova",
+    "energy": "low",
+    "volume": 0.35
+  },
+  "transitions": [
+    "dissolve",
+    "soft_cut",
+    "morph"
+  ],
+  "speed": {
+    "filler_speed": 1.0,
+    "punchline_speed": 1.0,
+    "use_speed_ramp": false
+  },
+  "color": {
+    "keywords": [
+      "warm",
+      "pastel",
+      "soft",
+      "golden_hour"
+    ],
+    "capcut_filter": "Warm Vintage"
+  },
+  "extras": [
+    "film_grain",
+    "soft_vignette"
+  ],
+  "capcut_effects": [
+    "Dissolve",
+    "Light Leak"
+  ]
+}

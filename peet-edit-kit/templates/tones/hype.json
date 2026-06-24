@@ -1,0 +1,89 @@
+{
+  "mood": "hype",
+  "label": "มันส์ / Hype",
+  "pacing": {
+    "avg_shot": 0.6,
+    "min_shot": 0.2,
+    "max_shot": 1.5,
+    "cut_on_beat": true
+  },
+  "silence": {
+    "threshold": -25,
+    "min_silence": 0.2,
+    "padding": 0.02
+  },
+  "sfx": {
+    "categories": [
+      "whoosh",
+      "transition",
+      "notification"
+    ],
+    "search_queries": [
+      "bass drop",
+      "air horn",
+      "cash register",
+      "explosion",
+      "wow",
+      "hype siren"
+    ],
+    "density": "very_high",
+    "at_punchlines": true,
+    "at_transitions": true
+  },
+  "zoom": {
+    "enabled": true,
+    "type": "snap",
+    "scale": 3.0,
+    "duration": 0.15,
+    "trigger": "beat"
+  },
+  "caption": {
+    "font": "extra bold",
+    "size": "extra_large",
+    "color": "#FFD700",
+    "highlight": "#FF0000",
+    "stroke": "#000000",
+    "stroke_width": 5,
+    "position": "center",
+    "animation": "slam",
+    "emoji": true,
+    "style_note": "CapCut: 3D Text → Gold/Red → Slam animation → Fire emoji"
+  },
+  "music": {
+    "mood_query": "trap hype beat bass drop EDM energy",
+    "energy": "maximum",
+    "volume": 0.5
+  },
+  "transitions": [
+    "flash",
+    "glitch",
+    "zoom_transition",
+    "whip"
+  ],
+  "speed": {
+    "filler_speed": 2.0,
+    "punchline_speed": 0.3,
+    "use_speed_ramp": true
+  },
+  "color": {
+    "keywords": [
+      "high_contrast",
+      "vivid",
+      "warm",
+      "gold"
+    ],
+    "capcut_filter": "Punch"
+  },
+  "extras": [
+    "screen_shake",
+    "flash_white",
+    "particles",
+    "money_rain"
+  ],
+  "capcut_effects": [
+    "Shake",
+    "Flash",
+    "Zoom Pulse",
+    "Glitch"
+  ]
+}

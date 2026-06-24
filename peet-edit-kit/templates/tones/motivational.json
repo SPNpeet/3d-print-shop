@@ -1,0 +1,85 @@
+{
+  "mood": "motivational",
+  "label": "สร้างแรงบันดาลใจ / Motivational",
+  "pacing": {
+    "avg_shot": 2.5,
+    "min_shot": 1.0,
+    "max_shot": 5.0,
+    "cut_on_beat": true
+  },
+  "silence": {
+    "threshold": -32,
+    "min_silence": 0.5,
+    "padding": 0.1
+  },
+  "sfx": {
+    "categories": [
+      "whoosh",
+      "transition",
+      "notification"
+    ],
+    "search_queries": [
+      "epic riser",
+      "cinematic boom",
+      "inspire chime",
+      "success fanfare",
+      "build up"
+    ],
+    "density": "medium",
+    "at_punchlines": true,
+    "at_transitions": true
+  },
+  "zoom": {
+    "enabled": true,
+    "type": "smooth_push",
+    "scale": 1.2,
+    "duration": 2.0,
+    "trigger": "key_message"
+  },
+  "caption": {
+    "font": "bold sans-serif",
+    "size": "large",
+    "color": "#FFFFFF",
+    "highlight": "#FFD700",
+    "stroke": "#000000",
+    "stroke_width": 3,
+    "position": "center",
+    "animation": "scale_up",
+    "emoji": true,
+    "style_note": "CapCut: Bold → Scale animation → Gold highlight → keyword เด่นชัด"
+  },
+  "music": {
+    "mood_query": "epic motivational cinematic inspirational uplifting orchestral",
+    "energy": "building_to_peak",
+    "volume": 0.4
+  },
+  "transitions": [
+    "smooth_cut",
+    "light_flash",
+    "scale_transition"
+  ],
+  "speed": {
+    "filler_speed": 1.2,
+    "punchline_speed": 0.7,
+    "use_speed_ramp": true
+  },
+  "color": {
+    "keywords": [
+      "warm",
+      "golden",
+      "bright",
+      "high_contrast"
+    ],
+    "capcut_filter": "Golden Hour"
+  },
+  "extras": [
+    "light_leak",
+    "lens_flare",
+    "particle_rise"
+  ],
+  "capcut_effects": [
+    "Light Leak",
+    "Zoom Smooth",
+    "Glow"
+  ]
+}

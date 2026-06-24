@@ -1,0 +1,82 @@
+{
+  "mood": "cinematic",
+  "label": "หนัง / Cinematic",
+  "pacing": {
+    "avg_shot": 4.0,
+    "min_shot": 2.0,
+    "max_shot": 8.0,
+    "cut_on_beat": false
+  },
+  "silence": {
+    "threshold": -38,
+    "min_silence": 1.0,
+    "padding": 0.2
+  },
+  "sfx": {
+    "categories": [
+      "ambient",
+      "whoosh"
+    ],
+    "search_queries": [
+      "room tone",
+      "foley footstep",
+      "subtle whoosh",
+      "ambient wind"
+    ],
+    "density": "minimal",
+    "at_punchlines": false,
+    "at_transitions": true
+  },
+  "zoom": {
+    "enabled": true,
+    "type": "smooth_dolly",
+    "scale": 1.1,
+    "duration": 4.0,
+    "trigger": "scene"
+  },
+  "caption": {
+    "font": "clean sans",
+    "size": "small",
+    "color": "#FFFFFF",
+    "highlight": "#FFFFFF",
+    "stroke": "#000000",
+    "stroke_width": 1,
+    "position": "bottom",
+    "animation": "fade",
+    "emoji": false,
+    "style_note": "CapCut: Cinema subtitle style → ด้านล่าง → สะอาด"
+  },
+  "music": {
+    "mood_query": "cinematic orchestral ambient score piano strings",
+    "energy": "medium",
+    "volume": 0.3
+  },
+  "transitions": [
+    "cut_on_action",
+    "match_cut",
+    "fade"
+  ],
+  "speed": {
+    "filler_speed": 1.0,
+    "punchline_speed": 0.85,
+    "use_speed_ramp": false
+  },
+  "color": {
+    "keywords": [
+      "teal_orange",
+      "filmic",
+      "moody",
+      "contrast"
+    ],
+    "capcut_filter": "Cinematic"
+  },
+  "extras": [
+    "letterbox_235",
+    "anamorphic_flare"
+  ],
+  "capcut_effects": [
+    "Cinematic Bars",
+    "Color Grade Teal/Orange",
+    "Film Grain"
+  ]
+}

@@ -17,17 +17,47 @@ brew install ffmpeg  # macOS
 # Windows: choco install ffmpeg
 ```
 
-## Skills (7 ตัว)
+## Skills (9 ตัว)
 
 | Skill | คำสั่ง | หน้าที่ |
 |-------|--------|---------|
+| peet-director | `/peet-director <file>` | **Sub-agent ตัวกำกับ** — รับคลิปยาว วิเคราะห์ ถามโทน ตัดรวมให้หมด |
 | peet-transcribe | `/peet-transcribe <file-or-url>` | ถอดเสียง + caption ภาษาไทย + karaoke highlight |
 | peet-clean-cut | `/peet-clean-cut <file>` | ตัดเงียบ, rough cut, export MP4 |
 | peet-analyze | `/peet-analyze <file>` | วิเคราะห์ footage: scene detect, motion, on-screen text |
+| peet-tone | `/peet-tone <file> --mood <mood>` | ตัดตามโทน/แนว: ตลก เศร้า hype dramatic chill horror เทรนด์ TikTok meme cinematic สอน |
 | peet-capcut | `/peet-capcut <action>` | เตรียมงานเข้า CapCut Desktop |
 | peet-video-handoff | `/peet-video-handoff <action>` | บันทึก/ใช้ซ้ำ pattern งานตัด |
 | peet-cutout | `/peet-cutout <file>` | ลบพื้นหลัง → cutout โปร่งใส |
 | peet-find-assets | `/peet-find-assets <query>` | หา SFX / เพลง / meme จากแหล่งฟรี |
+
+### peet-director — ตัวกำกับอัตโนมัติ
+
+เมื่อ user ส่งคลิปมาโดยไม่ระบุรายละเอียด ให้ใช้ peet-director:
+1. วิเคราะห์ footage อัตโนมัติ
+2. ถาม user 3 คำถาม: อยากได้สั้น/ยาว? โทนไหน? Platform ไหน?
+3. วางแผน pipeline ทั้งหมด
+4. Execute ทุก step ให้ — transcribe → cut → tone → sfx → capcut
+5. ถ้าหลายคลิป → ถามว่ารวมหรือแยก
+
+ตัวอย่าง: user พิมพ์ "ตัดคลิปนี้ให้หน่อย" → ใช้ director ถาม mood แล้วจัดการให้
+
+## Tone/Mood Presets (12 แนว)
+
+| Mood | ลักษณะ |
+|------|--------|
+| `funny` | ตลก จังหวะเร็ว zoom SFX เยอะ |
+| `sad` | เศร้า ช้า fade เพลงอ่อน |
+| `hype` | มันส์ ตัดเร็วมาก bass drop flash |
+| `dramatic` | ดราม่า pause ยาว tension |
+| `chill` | สบาย lo-fi ตัดช้า pastel |
+| `horror` | สยอง เงียบ→ดัง glitch dark |
+| `motivational` | สร้างแรงบันดาลใจ build-up epic |
+| `trend-tiktok` | เทรนด์ TikTok hook 1วิ ตัดจังหวะ |
+| `trend-meme` | meme insert มุก vine boom |
+| `asmr` | เบา เน้นเสียง minimal |
+| `cinematic` | หนัง letterbox color grade |
+| `educational` | สอน highlight keyword clean |
 
 ## Output Structure
 

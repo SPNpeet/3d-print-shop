@@ -1,0 +1,87 @@
+{
+  "mood": "trend-meme",
+  "label": "มีม / Meme",
+  "pacing": {
+    "avg_shot": 1.5,
+    "min_shot": 0.1,
+    "max_shot": 5.0,
+    "cut_on_beat": false
+  },
+  "silence": {
+    "threshold": -30,
+    "min_silence": 0.3,
+    "padding": 0.05
+  },
+  "sfx": {
+    "categories": [
+      "pop",
+      "glitch",
+      "notification"
+    ],
+    "search_queries": [
+      "vine boom",
+      "taco bell sfx",
+      "metal pipe",
+      "emotional damage",
+      "oof roblox",
+      "bruh"
+    ],
+    "density": "chaotic",
+    "at_punchlines": true,
+    "at_transitions": false
+  },
+  "zoom": {
+    "enabled": true,
+    "type": "dramatic_snap",
+    "scale": 4.0,
+    "duration": 0.1,
+    "trigger": "punchline"
+  },
+  "caption": {
+    "font": "impact",
+    "size": "extra_large",
+    "color": "#FFFFFF",
+    "highlight": "#FFFFFF",
+    "stroke": "#000000",
+    "stroke_width": 5,
+    "position": "top_and_bottom",
+    "animation": "none",
+    "emoji": true,
+    "style_note": "Impact font → ขาวขอบดำ → ALL CAPS → top+bottom classic meme"
+  },
+  "music": {
+    "mood_query": "meme curb your enthusiasm coffin dance astronomia",
+    "energy": "variable",
+    "volume": 0.4
+  },
+  "transitions": [
+    "hard_cut",
+    "record_scratch",
+    "windows_error"
+  ],
+  "speed": {
+    "filler_speed": 1.0,
+    "punchline_speed": 0.3,
+    "use_speed_ramp": true
+  },
+  "color": {
+    "keywords": [
+      "deep_fried",
+      "saturated",
+      "raw"
+    ],
+    "capcut_filter": "none"
+  },
+  "extras": [
+    "freeze_frame",
+    "to_be_continued",
+    "directed_by",
+    "gta_wasted",
+    "windows_shutdown"
+  ],
+  "capcut_effects": [
+    "Zoom Snap",
+    "Freeze",
+    "Glitch"
+  ]
+}

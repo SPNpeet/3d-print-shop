@@ -1,0 +1,82 @@
+{
+  "mood": "sad",
+  "label": "เศร้า / Emotional",
+  "pacing": {
+    "avg_shot": 5.0,
+    "min_shot": 3.0,
+    "max_shot": 10.0,
+    "cut_on_beat": false
+  },
+  "silence": {
+    "threshold": -40,
+    "min_silence": 1.5,
+    "padding": 0.3
+  },
+  "sfx": {
+    "categories": [
+      "ambient"
+    ],
+    "search_queries": [
+      "rain ambience",
+      "sad piano note",
+      "heartbeat slow",
+      "wind gentle"
+    ],
+    "density": "low",
+    "at_punchlines": false,
+    "at_transitions": false
+  },
+  "zoom": {
+    "enabled": true,
+    "type": "slow_push",
+    "scale": 1.05,
+    "duration": 5.0,
+    "trigger": "continuous"
+  },
+  "caption": {
+    "font": "thin serif",
+    "size": "small",
+    "color": "#CCCCCC",
+    "highlight": "#FFFFFF",
+    "stroke": "none",
+    "stroke_width": 0,
+    "position": "bottom",
+    "animation": "fade",
+    "emoji": false,
+    "style_note": "CapCut: Subtitle style → Thin → Fade in/out → สีเทาอ่อน"
+  },
+  "music": {
+    "mood_query": "sad piano emotional acoustic melancholy",
+    "energy": "low",
+    "volume": 0.4
+  },
+  "transitions": [
+    "fade",
+    "cross_dissolve",
+    "fade_to_black"
+  ],
+  "speed": {
+    "filler_speed": 1.0,
+    "punchline_speed": 0.6,
+    "use_speed_ramp": false
+  },
+  "color": {
+    "keywords": [
+      "desaturated",
+      "cool",
+      "muted",
+      "blue"
+    ],
+    "capcut_filter": "Mono Cool"
+  },
+  "extras": [
+    "letterbox",
+    "vignette",
+    "film_grain_subtle"
+  ],
+  "capcut_effects": [
+    "Fade",
+    "Blur Background",
+    "Cinematic Bars"
+  ]
+}
