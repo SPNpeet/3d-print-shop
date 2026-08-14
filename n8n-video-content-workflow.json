@@ -11,7 +11,7 @@
           ]
         }
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "id": "b0000000-0000-4000-8000-000000000001",
       "name": "Daily 8AM Trigger",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -30,15 +30,16 @@
           "mode": "name",
           "value": "Sheet1"
         },
-        "options": {
-          "returnAllMatches": true
-        }
+        "options": {}
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000002",
+      "id": "b0000000-0000-4000-8000-000000000002",
       "name": "Read Content Sheet",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
-      "position": [240, 400],
+      "position": [220, 400],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "google-sheets-cred",
@@ -56,82 +57,44 @@
           },
           "conditions": [
             {
-              "id": "filter-pending",
-              "leftValue": "={{ $json.Status }}",
-              "rightValue": "Pending",
+              "id": "f-pending",
+              "leftValue": "={{ ($json.Status || '').toString().trim() }}",
+              "rightValue": "pending",
               "operator": {
                 "type": "string",
                 "operation": "equals"
               }
             },
             {
-              "id": "filter-empty",
-              "leftValue": "={{ $json.Status }}",
+              "id": "f-empty",
+              "leftValue": "={{ ($json.Status || '').toString().trim() }}",
               "rightValue": "",
               "operator": {
                 "type": "string",
                 "operation": "equals"
-              }
-            },
-            {
-              "id": "filter-undefined",
-              "leftValue": "={{ $json.Status }}",
-              "rightValue": "",
-              "operator": {
-                "type": "string",
-                "operation": "notExists"
               }
             }
           ],
           "combinator": "or"
         },
+        "looseTypeValidation": true,
         "options": {}
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000003",
+      "id": "b0000000-0000-4000-8000-000000000003",
       "name": "Filter Pending or Empty",
       "type": "n8n-nodes-base.filter",
-      "typeVersion": 2,
-      "position": [480, 400]
+      "typeVersion": 2.2,
+      "position": [440, 400]
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "a-char",
-              "name": "character",
-              "value": "={{ $json.Character }}",
-              "type": "string"
-            },
-            {
-              "id": "a-topic",
-              "name": "topic",
-              "value": "={{ $json.Topic }}",
-              "type": "string"
-            },
-            {
-              "id": "a-row",
-              "name": "row_number",
-              "value": "={{ $json.row_number }}",
-              "type": "number"
-            },
-            {
-              "id": "a-retry",
-              "name": "poll_count",
-              "value": 0,
-              "type": "number"
-            }
-          ]
-        },
-        "options": {
-          "includeBinary": false
-        }
+        "jsCode": "// Veo rejects REFERENCE_2_VIDEO whenever the reference image reads as a\n// real public figure (errorCode 400, successFlag 3). Capture the reference\n// image here so the generation step can drop it on a likeness block.\n\nconst results = [];\n\nfor (const item of $input.all()) {\n  const row = item.json;\n  const character = (row.Character || '').toString().trim();\n  const topic = (row.Topic || '').toString().trim();\n  const referenceImage = (row.Reference_Image || row.ReferenceImage || row.Image_URL || '').toString().trim();\n\n  if (!character || !topic) {\n    throw new Error(`ROW:${row.row_number} | Missing Character or Topic in sheet row ${row.row_number}`);\n  }\n\n  results.push({\n    json: {\n      character,\n      topic,\n      reference_image: referenceImage,\n      row_number: row.row_number,\n      sheet_status: row.Status || ''\n    }\n  });\n}\n\nreturn results;"
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000004",
+      "id": "b0000000-0000-4000-8000-000000000004",
       "name": "Extract Input Fields",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [720, 400]
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [660, 400]
     },
     {
       "parameters": {
@@ -145,7 +108,11 @@
         "messages": {
           "values": [
             {
-              "content": "=You are an expert video prompt engineer specializing in AI-generated vertical video content (9:16 aspect ratio).\n\nGiven the following inputs:\n- Character: {{ $json.character }}\n- Topic: {{ $json.topic }}\n\nGenerate a highly detailed, cinematic prompt for an AI video generation tool. The prompt must include:\n1. A vivid visual description of the character (appearance, clothing, expression, posture)\n2. The setting/environment in rich detail (lighting, colors, atmosphere)\n3. Camera angle and movement instructions (e.g., slow zoom, dolly shot, eye-level)\n4. Motion and action description for the character\n5. Mood and tone descriptors\n6. Style references (e.g., \"cinematic\", \"anime\", \"photorealistic\")\n\nOutput ONLY the expanded prompt text, nothing else. Keep it under 500 words."
+              "role": "system",
+              "content": "You are an expert video prompt engineer for AI video generation (vertical 9:16).\n\nABSOLUTE CONTENT SAFETY RULES — violating these causes the downstream video API to reject the request:\n1. NEVER name or describe any real, identifiable person — no politicians, celebrities, athletes, musicians, executives, influencers, or historical figures.\n2. NEVER name trademarked or copyrighted characters (Disney, Marvel, anime IP, game characters, mascots).\n3. If the supplied Character is a real person or an IP character, DO NOT use them. Instead invent an ORIGINAL fictional character that captures the same archetype, profession, era, and energy, and describe them purely by physical and stylistic attributes.\n4. Never include brand names, logos, real company names, or on-screen text.\n5. Never depict minors, violence, gore, weapons, political imagery, or anything sexual.\n\nDescribe people only by generic visual attributes: approximate age range, build, hair, clothing, expression, posture."
+            },
+            {
+              "content": "=Character (may be unsafe — apply the rules): {{ $json.character }}\nTopic: {{ $json.topic }}\n\nGenerate ONE highly detailed, cinematic video-generation prompt covering:\n1. Original character appearance (clothing, expression, posture, build, hair)\n2. Setting and environment (lighting, colour palette, atmosphere)\n3. Camera angle and movement (slow zoom, dolly, eye-level, etc.)\n4. Character motion and action\n5. Mood and tone\n6. Visual style (cinematic, photorealistic, illustrated, etc.)\n\nOutput ONLY the prompt text. No preamble, no markdown, no names of real people. Under 400 words."
             }
           ]
         },
@@ -154,11 +121,14 @@
           "maxTokens": 800
         }
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000005",
+      "id": "b0000000-0000-4000-8000-000000000005",
       "name": "AI Prompt Expander",
       "type": "@n8n/n8n-nodes-langchain.openAi",
       "typeVersion": 1.8,
-      "position": [960, 400],
+      "position": [880, 400],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
       "credentials": {
         "openAiApi": {
           "id": "openai-cred",
@@ -168,47 +138,13 @@
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "s1-prompt",
-              "name": "expanded_prompt",
-              "value": "={{ $json.message.content }}",
-              "type": "string"
-            },
-            {
-              "id": "s1-char",
-              "name": "character",
-              "value": "={{ $('Extract Input Fields').item.json.character }}",
-              "type": "string"
-            },
-            {
-              "id": "s1-topic",
-              "name": "topic",
-              "value": "={{ $('Extract Input Fields').item.json.topic }}",
-              "type": "string"
-            },
-            {
-              "id": "s1-row",
-              "name": "row_number",
-              "value": "={{ $('Extract Input Fields').item.json.row_number }}",
-              "type": "number"
-            },
-            {
-              "id": "s1-poll",
-              "name": "poll_count",
-              "value": "={{ $('Extract Input Fields').item.json.poll_count }}",
-              "type": "number"
-            }
-          ]
-        },
-        "options": {}
+        "jsCode": "// Second line of defence: strip any real-person reference the model let slip.\n// The video API returns errorCode 400 \"prominent public figure\" on these.\n\nconst src = $('Extract Input Fields').first().json;\nlet prompt = $input.first().json.message.content.toString().trim();\n\n// Drop the literal Character string if the model echoed it back verbatim.\nconst rawCharacter = src.character;\nif (rawCharacter && rawCharacter.length > 2) {\n  const escaped = rawCharacter.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');\n  prompt = prompt.replace(new RegExp(escaped, 'gi'), 'the character');\n}\n\n// Remove leading honorifics that almost always precede a real person's name.\nconst honorifics = /\\b(President|Prime Minister|Senator|King|Queen|Prince|Princess|Dr\\.|Professor|CEO of|Mr\\.|Mrs\\.|Ms\\.)\\s+[A-Z][a-z]+(\\s+[A-Z][a-z]+)*/g;\nprompt = prompt.replace(honorifics, 'a person');\n\n// Strip any residual markdown fencing or leading labels.\nprompt = prompt.replace(/^```[a-z]*\\n?/i, '').replace(/```$/,'').trim();\nprompt = prompt.replace(/^(Prompt|Video Prompt)\\s*:\\s*/i, '').trim();\n\nif (prompt.length < 40) {\n  throw new Error(`ROW:${src.row_number} | Prompt expansion produced an unusably short prompt`);\n}\n\nreturn [{\n  json: {\n    expanded_prompt: prompt,\n    character: src.character,\n    topic: src.topic,\n    reference_image: src.reference_image,\n    row_number: src.row_number\n  }\n}];"
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000006",
-      "name": "Store Expanded Prompt",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [1200, 400]
+      "id": "b0000000-0000-4000-8000-000000000006",
+      "name": "Sanitize Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1100, 400]
     },
     {
       "parameters": {
@@ -222,7 +158,11 @@
         "messages": {
           "values": [
             {
-              "content": "=You are a professional short-form video scriptwriter.\n\nBased on the following expanded video prompt, write:\n1. A short, engaging VIDEO SCRIPT (30-60 seconds) for a vertical 9:16 format video. Break it into 3-5 sequential scenes with visual directions.\n2. A VOICE-OVER SCRIPT that narrates the video. It should be conversational, engaging, and match the scene transitions.\n\nExpanded Prompt:\n{{ $json.expanded_prompt }}\n\nCharacter: {{ $json.character }}\nTopic: {{ $json.topic }}\n\nRespond in this exact JSON format:\n{\n  \"video_script\": [\n    {\"scene\": 1, \"duration\": \"5s\", \"visual\": \"description\", \"action\": \"description\"},\n    {\"scene\": 2, \"duration\": \"8s\", \"visual\": \"description\", \"action\": \"description\"}\n  ],\n  \"voice_script\": \"The complete voice-over narration text here.\",\n  \"total_duration\": \"45s\"\n}\n\nOutput ONLY valid JSON, no markdown formatting."
+              "role": "system",
+              "content": "You are a professional short-form video scriptwriter. Never reference real people, brands, or copyrighted characters. Respond with valid JSON only — no markdown fences."
+            },
+            {
+              "content": "=Based on this video prompt, write a 30-60 second vertical (9:16) video script broken into 3-5 sequential scenes, plus a conversational voice-over narration that matches the scene transitions.\n\nPrompt:\n{{ $json.expanded_prompt }}\n\nTopic: {{ $json.topic }}\n\nRespond in exactly this JSON shape:\n{\n  \"video_script\": [\n    {\"scene\": 1, \"duration\": \"5s\", \"visual\": \"description\", \"action\": \"description\"}\n  ],\n  \"voice_script\": \"Complete narration text.\",\n  \"total_duration\": \"45s\"\n}"
             }
           ]
         },
@@ -231,11 +171,14 @@
           "maxTokens": 1200
         }
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000007",
+      "id": "b0000000-0000-4000-8000-000000000007",
       "name": "AI Script Generator",
       "type": "@n8n/n8n-nodes-langchain.openAi",
       "typeVersion": 1.8,
-      "position": [1440, 400],
+      "position": [1320, 400],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
       "credentials": {
         "openAiApi": {
           "id": "openai-cred",
@@ -245,13 +188,13 @@
     },
     {
       "parameters": {
-        "jsCode": "const content = $input.first().json.message.content;\nlet parsed;\ntry {\n  parsed = JSON.parse(content);\n} catch (e) {\n  const match = content.match(/\\{[\\s\\S]*\\}/);\n  if (match) {\n    parsed = JSON.parse(match[0]);\n  } else {\n    throw new Error('Failed to parse AI script response as JSON');\n  }\n}\n\nconst prev = $('Store Expanded Prompt').first().json;\n\nreturn [{\n  json: {\n    video_script: JSON.stringify(parsed.video_script),\n    voice_script: parsed.voice_script,\n    total_duration: parsed.total_duration,\n    expanded_prompt: prev.expanded_prompt,\n    character: prev.character,\n    topic: prev.topic,\n    row_number: prev.row_number,\n    poll_count: prev.poll_count\n  }\n}];"
+        "jsCode": "const prev = $('Sanitize Prompt').first().json;\nconst raw = $input.first().json.message.content;\n\nfunction parseLoose(text) {\n  try {\n    return JSON.parse(text);\n  } catch (e) {\n    const fenced = text.match(/```(?:json)?\\s*([\\s\\S]*?)```/i);\n    if (fenced) {\n      try { return JSON.parse(fenced[1]); } catch (e2) { /* fall through */ }\n    }\n    const braced = text.match(/\\{[\\s\\S]*\\}/);\n    if (braced) {\n      return JSON.parse(braced[0]);\n    }\n    throw new Error(`ROW:${prev.row_number} | Could not parse script JSON from model output`);\n  }\n}\n\nconst parsed = parseLoose(raw);\n\nif (!parsed.voice_script || parsed.voice_script.trim().length < 10) {\n  throw new Error(`ROW:${prev.row_number} | Script generator returned an empty voice_script`);\n}\n\nreturn [{\n  json: {\n    video_script: JSON.stringify(parsed.video_script),\n    voice_script: parsed.voice_script.trim(),\n    total_duration: parsed.total_duration || '',\n    expanded_prompt: prev.expanded_prompt,\n    character: prev.character,\n    topic: prev.topic,\n    reference_image: prev.reference_image,\n    row_number: prev.row_number\n  }\n}];"
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000008",
+      "id": "b0000000-0000-4000-8000-000000000008",
       "name": "Parse & Store Scripts",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1680, 400]
+      "position": [1540, 400]
     },
     {
       "parameters": {
@@ -285,11 +228,14 @@
           "timeout": 120000
         }
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000009",
+      "id": "b0000000-0000-4000-8000-000000000009",
       "name": "Generate Voice (ElevenLabs)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1920, 200],
+      "position": [1760, 220],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
       "credentials": {
         "httpHeaderAuth": {
           "id": "elevenlabs-cred",
@@ -299,8 +245,64 @@
     },
     {
       "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "iv-prompt",
+              "name": "current_prompt",
+              "value": "={{ $json.expanded_prompt }}",
+              "type": "string"
+            },
+            {
+              "id": "iv-attempt",
+              "name": "safety_attempt",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "iv-poll",
+              "name": "poll_count",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "iv-row",
+              "name": "row_number",
+              "value": "={{ $json.row_number }}",
+              "type": "number"
+            },
+            {
+              "id": "iv-topic",
+              "name": "topic",
+              "value": "={{ $json.topic }}",
+              "type": "string"
+            },
+            {
+              "id": "iv-refimg",
+              "name": "reference_image",
+              "value": "={{ $json.reference_image }}",
+              "type": "string"
+            },
+            {
+              "id": "iv-gentype",
+              "name": "generation_type",
+              "value": "={{ $json.reference_image ? 'REFERENCE_2_VIDEO' : 'TEXT_2_VIDEO' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b0000000-0000-4000-8000-000000000010",
+      "name": "Init Video Attempt",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1760, 620]
+    },
+    {
+      "parameters": {
         "method": "POST",
-        "url": "https://api.klingai.com/v1/videos/text2video",
+        "url": "={{ $env.VEO_API_BASE }}/api/v1/veo/generate",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendHeaders": true,
@@ -314,127 +316,38 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"prompt\": {{ JSON.stringify($json.expanded_prompt) }},\n  \"negative_prompt\": \"blurry, low quality, distorted, watermark, text overlay, deformed hands, extra fingers\",\n  \"cfg_scale\": 0.5,\n  \"mode\": \"std\",\n  \"aspect_ratio\": \"9:16\",\n  \"duration\": \"5\"\n}",
+        "jsonBody": "={{ JSON.stringify({\n  model: 'veo3_lite',\n  prompt: $json.current_prompt,\n  aspectRatio: '9:16',\n  resolution: '720p',\n  duration: 8,\n  generationType: $json.generation_type,\n  enableTranslation: true,\n  enableFallback: false,\n  ...($json.generation_type === 'REFERENCE_2_VIDEO' && $json.reference_image\n      ? { imageUrls: [$json.reference_image] }\n      : {})\n}) }}",
         "options": {
-          "timeout": 30000
-        }
-      },
-      "id": "a1b2c3d4-0001-4000-8000-000000000010",
-      "name": "Submit Video Generation (Kling AI)",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [1920, 600],
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "kling-cred",
-          "name": "Kling AI API Key"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "t-taskid",
-              "name": "video_task_id",
-              "value": "={{ $json.data.task_id }}",
-              "type": "string"
-            },
-            {
-              "id": "t-poll",
-              "name": "poll_count",
-              "value": 0,
-              "type": "number"
-            },
-            {
-              "id": "t-prompt",
-              "name": "expanded_prompt",
-              "value": "={{ $('Parse & Store Scripts').item.json.expanded_prompt }}",
-              "type": "string"
-            },
-            {
-              "id": "t-vscript",
-              "name": "video_script",
-              "value": "={{ $('Parse & Store Scripts').item.json.video_script }}",
-              "type": "string"
-            },
-            {
-              "id": "t-voicescript",
-              "name": "voice_script",
-              "value": "={{ $('Parse & Store Scripts').item.json.voice_script }}",
-              "type": "string"
-            },
-            {
-              "id": "t-char",
-              "name": "character",
-              "value": "={{ $('Parse & Store Scripts').item.json.character }}",
-              "type": "string"
-            },
-            {
-              "id": "t-topic",
-              "name": "topic",
-              "value": "={{ $('Parse & Store Scripts').item.json.topic }}",
-              "type": "string"
-            },
-            {
-              "id": "t-row",
-              "name": "row_number",
-              "value": "={{ $('Parse & Store Scripts').item.json.row_number }}",
-              "type": "number"
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
             }
-          ]
-        },
-        "options": {}
-      },
-      "id": "a1b2c3d4-0001-4000-8000-000000000011",
-      "name": "Store Video Task ID",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [2160, 600]
-    },
-    {
-      "parameters": {
-        "amount": 60,
-        "unit": "seconds"
-      },
-      "id": "a1b2c3d4-0001-4000-8000-000000000012",
-      "name": "Wait 60s for Video",
-      "type": "n8n-nodes-base.wait",
-      "typeVersion": 1.1,
-      "position": [2400, 600]
-    },
-    {
-      "parameters": {
-        "method": "GET",
-        "url": "=https://api.klingai.com/v1/videos/text2video/{{ $('Store Video Task ID').item.json.video_task_id }}",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "options": {
-          "timeout": 30000
+          },
+          "timeout": 60000
         }
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000013",
-      "name": "Check Video Status",
+      "id": "b0000000-0000-4000-8000-000000000011",
+      "name": "Submit Video Generation",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [2640, 600],
+      "position": [1980, 620],
       "credentials": {
         "httpHeaderAuth": {
-          "id": "kling-cred",
-          "name": "Kling AI API Key"
+          "id": "veo-cred",
+          "name": "Veo API Key"
         }
       }
     },
     {
       "parameters": {
-        "jsCode": "const status = $input.first().json.data?.task_status;\nconst prevPollCount = $('Store Video Task ID').first().json.poll_count || 0;\nconst currentPoll = prevPollCount + 1;\nconst maxPolls = 20;\n\nif (status === 'succeed') {\n  const videoUrl = $input.first().json.data.task_result.videos[0].url;\n  const coverUrl = $input.first().json.data.task_result.videos[0].cover_url || '';\n  return [{\n    json: {\n      status: 'completed',\n      video_url: videoUrl,\n      cover_url: coverUrl,\n      poll_count: currentPoll\n    }\n  }];\n} else if (status === 'failed') {\n  throw new Error('Video generation failed: ' + JSON.stringify($input.first().json.data));\n} else if (currentPoll >= maxPolls) {\n  throw new Error('Video generation timed out after ' + maxPolls + ' polls (approx ' + maxPolls + ' minutes)');\n} else {\n  return [{\n    json: {\n      status: 'processing',\n      poll_count: currentPoll\n    }\n  }];\n}"
+        "jsCode": "// Veo accepts the job here and only reveals a safety block later, during\n// polling. This step just confirms the job was queued and carries the\n// attempt context forward.\n\nfunction currentContext() {\n  // After a likeness fallback the context comes from the fallback builder;\n  // on the first pass that node has not executed yet.\n  try {\n    const retries = $('Build Fallback Payload').all();\n    if (retries && retries.length) return retries[retries.length - 1].json;\n  } catch (e) { /* first attempt */ }\n  return $('Init Video Attempt').first().json;\n}\n\nconst res = $input.first().json;\nconst statusCode = res.statusCode;\nconst body = res.body || {};\nconst ctx = currentContext();\n\nconst taskId = body?.data?.taskId || body?.data?.task_id;\nconst apiCode = body?.code;\n\nif (statusCode >= 200 && statusCode < 300 && apiCode === 200 && taskId) {\n  return [{\n    json: {\n      outcome: 'accepted',\n      video_task_id: taskId,\n      safety_attempt: ctx.safety_attempt || 0,\n      generation_type: ctx.generation_type,\n      row_number: ctx.row_number\n    }\n  }];\n}\n\n// Some deployments reject a bad reference image synchronously instead.\nconst blob = JSON.stringify(body).toLowerCase();\nconst isLikenessBlock = ['public figure', 'safety filter', 'celebrity', 'likeness', 'flagged']\n  .some(m => blob.includes(m));\n\nif (isLikenessBlock) {\n  return [{\n    json: {\n      outcome: 'safety_blocked',\n      block_reason: body?.msg || body?.data?.errorMessage || 'Blocked by content safety filter',\n      safety_attempt: ctx.safety_attempt || 0,\n      generation_type: ctx.generation_type,\n      row_number: ctx.row_number\n    }\n  }];\n}\n\nthrow new Error(`ROW:${ctx.row_number} | Video submit failed (HTTP ${statusCode}, code ${apiCode}): ${JSON.stringify(body).slice(0, 400)}`);"
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000014",
-      "name": "Evaluate Video Status",
+      "id": "b0000000-0000-4000-8000-000000000012",
+      "name": "Evaluate Submit Response",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [2880, 600]
+      "position": [2200, 620]
     },
     {
       "parameters": {
@@ -446,9 +359,9 @@
           },
           "conditions": [
             {
-              "id": "check-done",
-              "leftValue": "={{ $json.status }}",
-              "rightValue": "completed",
+              "id": "sub-ok",
+              "leftValue": "={{ $json.outcome }}",
+              "rightValue": "accepted",
               "operator": {
                 "type": "string",
                 "operation": "equals"
@@ -459,11 +372,211 @@
         },
         "options": {}
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000015",
-      "name": "Video Ready?",
+      "id": "b0000000-0000-4000-8000-000000000013",
+      "name": "Submit Accepted?",
       "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [2420, 620]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "st-task",
+              "name": "video_task_id",
+              "value": "={{ $json.video_task_id }}",
+              "type": "string"
+            },
+            {
+              "id": "st-poll",
+              "name": "poll_count",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "st-attempt",
+              "name": "safety_attempt",
+              "value": "={{ $json.safety_attempt }}",
+              "type": "number"
+            },
+            {
+              "id": "st-gentype",
+              "name": "generation_type",
+              "value": "={{ $json.generation_type }}",
+              "type": "string"
+            },
+            {
+              "id": "st-row",
+              "name": "row_number",
+              "value": "={{ $json.row_number }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b0000000-0000-4000-8000-000000000014",
+      "name": "Store Video Task ID",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [2640, 520]
+    },
+    {
+      "parameters": {
+        "amount": 60,
+        "unit": "seconds"
+      },
+      "id": "b0000000-0000-4000-8000-000000000015",
+      "name": "Wait 60s for Video",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [2860, 520],
+      "webhookId": "b0000000-0000-4000-8000-0000000000w1"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.VEO_API_BASE }}/api/v1/veo/record-info?taskId={{ $('Store Video Task ID').first().json.video_task_id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "b0000000-0000-4000-8000-000000000016",
+      "name": "Check Video Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [3080, 520],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "veo-cred",
+          "name": "Veo API Key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Veo reports outcome through successFlag: 0 = still generating, 1 = done,\n// 2/3 = failed. A likeness block arrives as successFlag 3 + errorCode 400\n// with \"prominent public figure\" in errorMessage.\n//\n// The previous build treated every failure identically and re-submitted the\n// exact same payload — including the same reference image — so the second\n// attempt was blocked for the same reason and ~19 minutes were spent before\n// dead-ending at Stop And Error. Classifying the block lets the retry drop\n// the reference image instead of repeating it.\n\nconst res = $input.first().json;\nconst body = res.body || {};\nconst data = body.data || {};\n\nconst ctx = $('Store Video Task ID').first().json;\nconst pollCount = (ctx.poll_count || 0) + 1;\nconst attempt = ctx.safety_attempt || 0;\nconst rowNumber = ctx.row_number;\nconst MAX_POLLS = 20;\n\nconst successFlag = Number(data.successFlag ?? -1);\nconst errorMessage = (data.errorMessage || body.msg || '').toString();\nconst errorCode = data.errorCode;\n\nconst isLikenessBlock = /public figure|safety filter|celebrity|likeness|flagged|request blocked/i\n  .test(errorMessage);\n\nif (successFlag === 1) {\n  const urls = data.response?.resultUrls || data.resultUrls || [];\n  const videoUrl = Array.isArray(urls) ? urls[0] : urls;\n  if (!videoUrl) {\n    throw new Error(`ROW:${rowNumber} | Veo reported success but returned no result URL`);\n  }\n  return [{\n    json: {\n      status: 'completed',\n      video_url: videoUrl,\n      cover_url: data.response?.coverUrl || '',\n      poll_count: pollCount,\n      row_number: rowNumber\n    }\n  }];\n}\n\nif (successFlag === 2 || successFlag === 3) {\n  if (isLikenessBlock) {\n    return [{\n      json: {\n        status: 'safety_blocked',\n        block_reason: errorMessage || 'Blocked by content safety filter',\n        error_code: errorCode,\n        safety_attempt: attempt,\n        poll_count: pollCount,\n        row_number: rowNumber\n      }\n    }];\n  }\n  return [{\n    json: {\n      status: 'failed',\n      failure_reason: `successFlag=${successFlag}, errorCode=${errorCode}, errorMessage=${errorMessage}`,\n      poll_count: pollCount,\n      row_number: rowNumber\n    }\n  }];\n}\n\nif (pollCount >= MAX_POLLS) {\n  return [{\n    json: {\n      status: 'failed',\n      failure_reason: `Timed out after ${MAX_POLLS} polls (~${MAX_POLLS} minutes) with successFlag still ${successFlag}`,\n      poll_count: pollCount,\n      row_number: rowNumber\n    }\n  }];\n}\n\nreturn [{\n  json: {\n    status: 'processing',\n    poll_count: pollCount,\n    row_number: rowNumber\n  }\n}];"
+      },
+      "id": "b0000000-0000-4000-8000-000000000017",
+      "name": "Evaluate Video Status",
+      "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [3120, 600]
+      "position": [3300, 520]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "r-done",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "completed",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "completed"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "r-proc",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "processing",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "processing"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "r-block",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "safety_blocked",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "safety_blocked"
+            }
+          ]
+        },
+        "fallbackOutput": 3,
+        "options": {
+          "renameFallbackOutput": "failed"
+        }
+      },
+      "id": "b0000000-0000-4000-8000-000000000018",
+      "name": "Route Video Status",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [3520, 520]
+    },
+    {
+      "parameters": {
+        "jsCode": "// A \"prominent public figure\" block comes from the REFERENCE IMAGE, not the\n// wording of the prompt — the rejected run already said \"a fictional Thai\n// male brand-spokesperson character\" and was still blocked, because\n// REFERENCE_2_VIDEO asks Veo to reproduce the face in imageUrls.\n//\n// So the only retry that can succeed is one that stops sending the image and\n// stops asking for a likeness match. This drops to TEXT_2_VIDEO and strips\n// the likeness-matching clauses out of the prompt.\n//\n// Deliberately NOT an attempt to defeat the filter: the fallback produces an\n// original character instead of the referenced person's likeness.\n\nconst MAX_SAFETY_ATTEMPTS = 1;\n\nconst ctx = $('Init Video Attempt').first().json;\nconst block = $input.first().json;\nconst nextAttempt = (block.safety_attempt || 0) + 1;\n\nif (nextAttempt > MAX_SAFETY_ATTEMPTS) {\n  throw new Error(\n    `ROW:${ctx.row_number} | Veo blocked this video for depicting a prominent public figure, ` +\n    `and the no-reference-image fallback was also blocked. ` +\n    `Reference image: ${ctx.reference_image || '(none)'}. ` +\n    `Fix the source data: the Reference_Image for this row must be an original character, ` +\n    `a licensed model, or someone who has consented — not a public figure. ` +\n    `Original error: ${block.block_reason}`\n  );\n}\n\nfunction stripLikeness(text) {\n  return text\n    .replace(/CHARACTER SHEET\\s*:\\s*/gi, '')\n    .replace(/,?\\s*(styled and posed\\s+)?to match the (appearance|face|look)[^.]*\\.?/gi, '.')\n    .replace(/\\b(the same (person|face|man|woman)|identical to|likeness of|resembling|looks? like|based on the (reference )?(image|photo))\\b[^.]*\\.?/gi, '')\n    .replace(/\\b(reference|attached|provided)\\s+(image|photo|picture)\\b/gi, 'the description above')\n    .replace(/\\s{2,}/g, ' ')\n    .replace(/\\s+\\./g, '.')\n    .trim();\n}\n\nconst fallbackPrompt = stripLikeness(ctx.current_prompt) +\n  ' The character is entirely original and fictional, and must not resemble any real or well-known person.';\n\nif (fallbackPrompt.length < 60) {\n  throw new Error(`ROW:${ctx.row_number} | Fallback prompt collapsed to something unusable after stripping likeness language`);\n}\n\nreturn [{\n  json: {\n    current_prompt: fallbackPrompt,\n    generation_type: 'TEXT_2_VIDEO',\n    reference_image: '',\n    safety_attempt: nextAttempt,\n    poll_count: 0,\n    row_number: ctx.row_number,\n    topic: ctx.topic\n  }\n}];"
+      },
+      "id": "b0000000-0000-4000-8000-000000000020",
+      "name": "Build Fallback Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [3520, 860]
+    },
+    {
+      "parameters": {
+        "errorMessage": "=ROW:{{ $json.row_number }} | Video generation failed permanently: {{ $json.failure_reason }}"
+      },
+      "id": "b0000000-0000-4000-8000-000000000021",
+      "name": "Video Generation Failed",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [3740, 1040]
     },
     {
       "parameters": {
@@ -479,33 +592,38 @@
           "timeout": 300000
         }
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000016",
+      "id": "b0000000-0000-4000-8000-000000000022",
       "name": "Download Video MP4",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [3360, 500]
+      "position": [3740, 400],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
         "mode": "chooseBranch",
-        "output": "waitForAll",
+        "numberInputs": 2,
+        "chooseBranchMode": "waitForAll",
+        "output": "input1",
         "options": {}
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000017",
+      "id": "b0000000-0000-4000-8000-000000000023",
       "name": "Merge Voice + Video",
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3,
-      "position": [3600, 400]
+      "position": [3960, 300]
     },
     {
       "parameters": {
-        "jsCode": "const voiceItem = $('Generate Voice (ElevenLabs)').first();\nconst videoItem = $('Download Video MP4').first();\nconst scripts = $('Parse & Store Scripts').first().json;\nconst videoStatus = $('Evaluate Video Status').first().json;\n\nconst output = {\n  json: {\n    character: scripts.character,\n    topic: scripts.topic,\n    row_number: scripts.row_number,\n    video_script: scripts.video_script,\n    voice_script: scripts.voice_script,\n    expanded_prompt: scripts.expanded_prompt,\n    video_url: videoStatus.video_url,\n    cover_url: videoStatus.cover_url || ''\n  },\n  binary: {}\n};\n\nif (videoItem.binary && videoItem.binary.video_data) {\n  output.binary.data = videoItem.binary.video_data;\n  output.binary.data.fileName = scripts.topic.replace(/[^a-zA-Z0-9]/g, '_').substring(0, 50) + '.mp4';\n  output.binary.data.mimeType = 'video/mp4';\n}\n\nif (voiceItem.binary && voiceItem.binary.audio_data) {\n  output.binary.audio = voiceItem.binary.audio_data;\n  output.binary.audio.fileName = scripts.topic.replace(/[^a-zA-Z0-9]/g, '_').substring(0, 50) + '_voice.mp3';\n  output.binary.audio.mimeType = 'audio/mpeg';\n}\n\nreturn [output];"
+        "jsCode": "// Collapse the parallel voice and video branches into one item whose binary\n// map matches what the posting nodes expect: `data` = MP4, `audio` = MP3.\n\nconst voiceItem = $('Generate Voice (ElevenLabs)').first();\nconst videoItem = $('Download Video MP4').first();\nconst scripts = $('Parse & Store Scripts').first().json;\nconst videoStatus = $('Evaluate Video Status').first().json;\n\nconst safeName = (scripts.topic || 'video')\n  .replace(/[^a-zA-Z0-9ก-๙ ]/g, '')\n  .trim()\n  .replace(/\\s+/g, '_')\n  .substring(0, 50) || 'video';\n\nconst binary = {};\n\nif (!videoItem.binary || !videoItem.binary.video_data) {\n  throw new Error(`ROW:${scripts.row_number} | Video binary is missing after download`);\n}\n\nbinary.data = {\n  ...videoItem.binary.video_data,\n  fileName: `${safeName}.mp4`,\n  fileExtension: 'mp4',\n  mimeType: 'video/mp4'\n};\n\nif (voiceItem.binary && voiceItem.binary.audio_data) {\n  binary.audio = {\n    ...voiceItem.binary.audio_data,\n    fileName: `${safeName}_voice.mp3`,\n    fileExtension: 'mp3',\n    mimeType: 'audio/mpeg'\n  };\n}\n\nreturn [{\n  json: {\n    character: scripts.character,\n    topic: scripts.topic,\n    row_number: scripts.row_number,\n    video_script: scripts.video_script,\n    voice_script: scripts.voice_script,\n    expanded_prompt: scripts.expanded_prompt,\n    video_url: videoStatus.video_url,\n    cover_url: videoStatus.cover_url || '',\n    file_name: `${safeName}.mp4`\n  },\n  binary\n}];"
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000018",
+      "id": "b0000000-0000-4000-8000-000000000024",
       "name": "Combine & Prepare Binary",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [3840, 400]
+      "position": [4180, 300]
     },
     {
       "parameters": {
@@ -519,7 +637,11 @@
         "messages": {
           "values": [
             {
-              "content": "=You are a social media expert specializing in viral short-form video content.\n\nBased on the following video script, create:\n1. A short, engaging caption (max 150 characters) that hooks viewers\n2. 15-20 relevant hashtags mixing popular and niche tags\n3. A call-to-action line\n\nVideo Script:\n{{ $json.video_script }}\n\nCharacter: {{ $json.character }}\nTopic: {{ $json.topic }}\n\nRespond in this exact JSON format:\n{\n  \"caption\": \"The engaging caption text\",\n  \"hashtags\": \"#tag1 #tag2 #tag3\",\n  \"cta\": \"Follow for more!\",\n  \"full_caption\": \"Caption text. Follow for more! #tag1 #tag2 #tag3\"\n}\n\nOutput ONLY valid JSON, no markdown formatting."
+              "role": "system",
+              "content": "You are a short-form social media strategist. Never mention real people or brands. Respond with valid JSON only — no markdown fences."
+            },
+            {
+              "content": "=Write social copy for this video.\n\nScript: {{ $json.video_script }}\nTopic: {{ $json.topic }}\n\nReturn exactly:\n{\n  \"caption\": \"hook under 150 characters\",\n  \"hashtags\": \"#tag1 #tag2 (15-20 tags, mix of broad and niche)\",\n  \"cta\": \"short call to action\",\n  \"full_caption\": \"caption + cta + hashtags combined\"\n}"
             }
           ]
         },
@@ -528,11 +650,14 @@
           "maxTokens": 600
         }
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000019",
+      "id": "b0000000-0000-4000-8000-000000000025",
       "name": "AI Caption & Hashtag Generator",
       "type": "@n8n/n8n-nodes-langchain.openAi",
       "typeVersion": 1.8,
-      "position": [4080, 400],
+      "position": [4400, 300],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
       "credentials": {
         "openAiApi": {
           "id": "openai-cred",
@@ -542,110 +667,86 @@
     },
     {
       "parameters": {
-        "jsCode": "const captionRaw = $input.first().json.message.content;\nlet parsed;\ntry {\n  parsed = JSON.parse(captionRaw);\n} catch (e) {\n  const match = captionRaw.match(/\\{[\\s\\S]*\\}/);\n  if (match) {\n    parsed = JSON.parse(match[0]);\n  } else {\n    throw new Error('Failed to parse caption response as JSON');\n  }\n}\n\nconst prev = $('Combine & Prepare Binary').first();\n\nreturn [{\n  json: {\n    social_caption: parsed.full_caption,\n    caption_short: parsed.caption,\n    hashtags: parsed.hashtags,\n    cta: parsed.cta,\n    character: prev.json.character,\n    topic: prev.json.topic,\n    row_number: prev.json.row_number,\n    video_script: prev.json.video_script,\n    video_url: prev.json.video_url,\n    cover_url: prev.json.cover_url\n  },\n  binary: prev.binary\n}];"
+        "jsCode": "const prev = $('Combine & Prepare Binary').first();\nconst raw = $input.first().json.message.content;\n\nfunction parseLoose(text) {\n  try {\n    return JSON.parse(text);\n  } catch (e) {\n    const fenced = text.match(/```(?:json)?\\s*([\\s\\S]*?)```/i);\n    if (fenced) {\n      try { return JSON.parse(fenced[1]); } catch (e2) { /* fall through */ }\n    }\n    const braced = text.match(/\\{[\\s\\S]*\\}/);\n    if (braced) return JSON.parse(braced[0]);\n    throw new Error(`ROW:${prev.json.row_number} | Could not parse caption JSON from model output`);\n  }\n}\n\nconst parsed = parseLoose(raw);\nconst caption = (parsed.full_caption || `${parsed.caption || ''} ${parsed.cta || ''} ${parsed.hashtags || ''}`).trim();\n\nif (!caption) {\n  throw new Error(`ROW:${prev.json.row_number} | Caption generator returned nothing usable`);\n}\n\nreturn [{\n  json: {\n    ...prev.json,\n    social_caption: caption,\n    caption_short: parsed.caption || '',\n    hashtags: parsed.hashtags || '',\n    cta: parsed.cta || ''\n  },\n  binary: prev.binary\n}];"
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000020",
+      "id": "b0000000-0000-4000-8000-000000000026",
       "name": "Prepare Final Payload",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [4320, 400]
+      "position": [4620, 300]
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "=https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "oAuth2Api",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Content-Type",
-              "value": "multipart/related; boundary=boundary_n8n"
-            }
-          ]
+        "name": "={{ $json.file_name }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
         },
-        "sendBody": true,
-        "contentType": "raw",
-        "body": "=--boundary_n8n\nContent-Type: application/json; charset=UTF-8\n\n{\"name\": \"{{ $json.topic.replace(/[^a-zA-Z0-9 ]/g, '').substring(0, 50) }}_{{ $now.toMillis() }}.mp4\", \"parents\": [\"{{ $env.GDRIVE_FOLDER_ID }}\"]}\n--boundary_n8n\nContent-Type: video/mp4\nContent-Transfer-Encoding: binary\n\n{{ $binary.data }}\n--boundary_n8n--",
-        "options": {
-          "timeout": 300000
-        }
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.GDRIVE_FOLDER_ID }}"
+        },
+        "inputDataFieldName": "data",
+        "options": {}
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000021",
+      "id": "b0000000-0000-4000-8000-000000000027",
       "name": "Upload Video to Google Drive",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [4560, 400],
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [4840, 300],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
       "credentials": {
-        "oAuth2Api": {
-          "id": "gdrive-oauth-cred",
+        "googleDriveOAuth2Api": {
+          "id": "gdrive-cred",
           "name": "Google Drive OAuth2"
         }
       }
     },
     {
       "parameters": {
-        "method": "PATCH",
-        "url": "=https://www.googleapis.com/drive/v3/files/{{ $json.id }}/permissions",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "oAuth2Api",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "{\n  \"role\": \"reader\",\n  \"type\": \"anyone\"\n}",
-        "options": {
-          "timeout": 30000
-        }
+        "resource": "file",
+        "operation": "share",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.id }}"
+        },
+        "permissionsUi": {
+          "permissionsValues": {
+            "role": "reader",
+            "type": "anyone"
+          }
+        },
+        "options": {}
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000022",
+      "id": "b0000000-0000-4000-8000-000000000028",
       "name": "Make Video Public",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [4800, 400],
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [5060, 300],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
       "credentials": {
-        "oAuth2Api": {
-          "id": "gdrive-oauth-cred",
+        "googleDriveOAuth2Api": {
+          "id": "gdrive-cred",
           "name": "Google Drive OAuth2"
         }
       }
     },
     {
       "parameters": {
-        "jsCode": "const driveFileId = $('Upload Video to Google Drive').first().json.id;\nconst prev = $('Prepare Final Payload').first();\n\nconst hostedVideoUrl = 'https://drive.google.com/uc?export=download&id=' + driveFileId;\n\nreturn [{\n  json: {\n    ...prev.json,\n    hosted_video_url: hostedVideoUrl,\n    drive_file_id: driveFileId\n  },\n  binary: prev.binary\n}];"
+        "jsCode": "// Instagram Reels and TikTok both pull the video from a public URL,\n// so the Drive file id becomes the hosted source for those two platforms.\n// Facebook still uploads the binary directly.\n\nconst driveFileId = $('Upload Video to Google Drive').first().json.id;\nconst prev = $('Prepare Final Payload').first();\n\nif (!driveFileId) {\n  throw new Error(`ROW:${prev.json.row_number} | Google Drive upload returned no file id`);\n}\n\nreturn [{\n  json: {\n    ...prev.json,\n    drive_file_id: driveFileId,\n    hosted_video_url: `https://drive.google.com/uc?export=download&id=${driveFileId}`\n  },\n  binary: prev.binary\n}];"
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000023",
+      "id": "b0000000-0000-4000-8000-000000000029",
       "name": "Set Hosted Video URL",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [5040, 400]
-    },
-    {
-      "parameters": {
-        "rules": {
-          "values": [
-            {
-              "outputIndex": 0,
-              "value": "facebook"
-            },
-            {
-              "outputIndex": 1,
-              "value": "instagram"
-            },
-            {
-              "outputIndex": 2,
-              "value": "tiktok"
-            }
-          ]
-        },
-        "dataType": "string",
-        "value": "=facebook",
-        "mode": "allOutputs"
-      },
-      "id": "a1b2c3d4-0001-4000-8000-000000000024",
-      "name": "Post to All Platforms",
-      "type": "n8n-nodes-base.switch",
-      "typeVersion": 3,
-      "position": [5280, 400]
+      "position": [5280, 300]
     },
     {
       "parameters": {
@@ -676,11 +777,14 @@
           "timeout": 300000
         }
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000025",
+      "id": "b0000000-0000-4000-8000-000000000030",
       "name": "Post to Facebook Page 1",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [5520, 100],
+      "position": [5500, 60],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 10000,
       "credentials": {
         "httpHeaderAuth": {
           "id": "fb-page-1-cred",
@@ -700,11 +804,11 @@
           "parameters": [
             {
               "name": "description",
-              "value": "={{ $json.social_caption }}"
+              "value": "={{ $('Set Hosted Video URL').first().json.social_caption }}"
             },
             {
               "name": "title",
-              "value": "={{ $json.topic }}"
+              "value": "={{ $('Set Hosted Video URL').first().json.topic }}"
             },
             {
               "parameterType": "formBinaryData",
@@ -717,11 +821,14 @@
           "timeout": 300000
         }
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000026",
+      "id": "b0000000-0000-4000-8000-000000000031",
       "name": "Post to Facebook Page 2",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [5760, 100],
+      "position": [5720, 60],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 10000,
       "credentials": {
         "httpHeaderAuth": {
           "id": "fb-page-2-cred",
@@ -741,11 +848,11 @@
           "parameters": [
             {
               "name": "description",
-              "value": "={{ $json.social_caption }}"
+              "value": "={{ $('Set Hosted Video URL').first().json.social_caption }}"
             },
             {
               "name": "title",
-              "value": "={{ $json.topic }}"
+              "value": "={{ $('Set Hosted Video URL').first().json.topic }}"
             },
             {
               "parameterType": "formBinaryData",
@@ -758,11 +865,14 @@
           "timeout": 300000
         }
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000027",
+      "id": "b0000000-0000-4000-8000-000000000032",
       "name": "Post to Facebook Page 3",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [6000, 100],
+      "position": [5940, 60],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 10000,
       "credentials": {
         "httpHeaderAuth": {
           "id": "fb-page-3-cred",
@@ -778,16 +888,19 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"media_type\": \"REELS\",\n  \"video_url\": \"{{ $json.hosted_video_url }}\",\n  \"caption\": {{ JSON.stringify($json.social_caption) }},\n  \"share_to_feed\": true\n}",
+        "jsonBody": "={\n  \"media_type\": \"REELS\",\n  \"video_url\": {{ JSON.stringify($json.hosted_video_url) }},\n  \"caption\": {{ JSON.stringify($json.social_caption) }},\n  \"share_to_feed\": true\n}",
         "options": {
           "timeout": 60000
         }
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000028",
+      "id": "b0000000-0000-4000-8000-000000000033",
       "name": "IG Create Reel Container",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [5520, 400],
+      "position": [5500, 300],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 10000,
       "credentials": {
         "httpHeaderAuth": {
           "id": "ig-cred",
@@ -800,13 +913,13 @@
         "assignments": {
           "assignments": [
             {
-              "id": "ig-container-id",
+              "id": "ig-cid",
               "name": "ig_container_id",
               "value": "={{ $json.id }}",
               "type": "string"
             },
             {
-              "id": "ig-poll-count",
+              "id": "ig-poll",
               "name": "ig_poll_count",
               "value": 0,
               "type": "number"
@@ -814,51 +927,52 @@
             {
               "id": "ig-row",
               "name": "row_number",
-              "value": "={{ $('Set Hosted Video URL').item.json.row_number }}",
+              "value": "={{ $('Set Hosted Video URL').first().json.row_number }}",
               "type": "number"
-            },
-            {
-              "id": "ig-topic",
-              "name": "topic",
-              "value": "={{ $('Set Hosted Video URL').item.json.topic }}",
-              "type": "string"
             }
           ]
         },
         "options": {}
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000029",
+      "id": "b0000000-0000-4000-8000-000000000034",
       "name": "Store IG Container ID",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [5760, 400]
+      "position": [5720, 300]
     },
     {
       "parameters": {
         "amount": 30,
         "unit": "seconds"
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000030",
+      "id": "b0000000-0000-4000-8000-000000000035",
       "name": "Wait 30s for IG",
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
-      "position": [6000, 400]
+      "position": [5940, 300],
+      "webhookId": "b0000000-0000-4000-8000-0000000000w2"
     },
     {
       "parameters": {
         "method": "GET",
-        "url": "=https://graph.facebook.com/v19.0/{{ $('Store IG Container ID').item.json.ig_container_id }}?fields=status_code",
+        "url": "=https://graph.facebook.com/v19.0/{{ $('Store IG Container ID').first().json.ig_container_id }}?fields=status_code,status",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          },
           "timeout": 30000
         }
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000031",
+      "id": "b0000000-0000-4000-8000-000000000036",
       "name": "Check IG Container Status",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [6240, 400],
+      "position": [6160, 300],
       "credentials": {
         "httpHeaderAuth": {
           "id": "ig-cred",
@@ -868,20 +982,31 @@
     },
     {
       "parameters": {
+        "jsCode": "// Instagram will not publish a Reel until the container finishes\n// transcoding. Poll, but never loop forever.\n\nconst MAX_IG_POLLS = 10;\n\nconst body = $input.first().json.body || {};\nconst statusCode = (body.status_code || '').toString().toUpperCase();\nconst ctx = $('Store IG Container ID').first().json;\nconst pollCount = (ctx.ig_poll_count || 0) + 1;\n\nif (statusCode === 'FINISHED') {\n  return [{ json: { ig_ready: true, ig_poll_count: pollCount, row_number: ctx.row_number } }];\n}\n\nif (statusCode === 'ERROR') {\n  throw new Error(`ROW:${ctx.row_number} | Instagram rejected the Reel container: ${body.status || JSON.stringify(body).slice(0, 300)}`);\n}\n\nif (pollCount >= MAX_IG_POLLS) {\n  throw new Error(`ROW:${ctx.row_number} | Instagram container still \"${statusCode || 'unknown'}\" after ${MAX_IG_POLLS} polls`);\n}\n\nreturn [{ json: { ig_ready: false, ig_poll_count: pollCount, row_number: ctx.row_number } }];"
+      },
+      "id": "b0000000-0000-4000-8000-000000000037",
+      "name": "Evaluate IG Container",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [6380, 300]
+    },
+    {
+      "parameters": {
         "conditions": {
           "options": {
-            "caseSensitive": false,
+            "caseSensitive": true,
             "leftValue": "",
             "typeValidation": "strict"
           },
           "conditions": [
             {
-              "id": "ig-finished",
-              "leftValue": "={{ $json.status_code }}",
-              "rightValue": "FINISHED",
+              "id": "ig-ready",
+              "leftValue": "={{ $json.ig_ready }}",
+              "rightValue": true,
               "operator": {
-                "type": "string",
-                "operation": "equals"
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
               }
             }
           ],
@@ -889,11 +1014,11 @@
         },
         "options": {}
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000032",
+      "id": "b0000000-0000-4000-8000-000000000038",
       "name": "IG Container Ready?",
       "type": "n8n-nodes-base.if",
-      "typeVersion": 2,
-      "position": [6480, 400]
+      "typeVersion": 2.2,
+      "position": [6600, 300]
     },
     {
       "parameters": {
@@ -903,16 +1028,19 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"creation_id\": \"{{ $('Store IG Container ID').item.json.ig_container_id }}\"\n}",
+        "jsonBody": "={\n  \"creation_id\": {{ JSON.stringify($('Store IG Container ID').first().json.ig_container_id) }}\n}",
         "options": {
           "timeout": 60000
         }
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000033",
+      "id": "b0000000-0000-4000-8000-000000000039",
       "name": "IG Publish Reel",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [6720, 340],
+      "position": [6820, 220],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 10000,
       "credentials": {
         "httpHeaderAuth": {
           "id": "ig-cred",
@@ -937,16 +1065,19 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"post_info\": {\n    \"title\": {{ JSON.stringify($json.social_caption) }},\n    \"privacy_level\": \"PUBLIC_TO_EVERYONE\",\n    \"disable_duet\": false,\n    \"disable_comment\": false,\n    \"disable_stitch\": false\n  },\n  \"source_info\": {\n    \"source\": \"PULL_FROM_URL\",\n    \"video_url\": \"{{ $json.hosted_video_url }}\"\n  }\n}",
+        "jsonBody": "={\n  \"post_info\": {\n    \"title\": {{ JSON.stringify($json.social_caption) }},\n    \"privacy_level\": \"PUBLIC_TO_EVERYONE\",\n    \"disable_duet\": false,\n    \"disable_comment\": false,\n    \"disable_stitch\": false\n  },\n  \"source_info\": {\n    \"source\": \"PULL_FROM_URL\",\n    \"video_url\": {{ JSON.stringify($json.hosted_video_url) }}\n  }\n}",
         "options": {
           "timeout": 60000
         }
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000034",
+      "id": "b0000000-0000-4000-8000-000000000040",
       "name": "Post to TikTok",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [5520, 680],
+      "position": [5500, 620],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 10000,
       "credentials": {
         "httpHeaderAuth": {
           "id": "tiktok-cred",
@@ -957,14 +1088,16 @@
     {
       "parameters": {
         "mode": "chooseBranch",
-        "output": "waitForAll",
+        "numberInputs": 3,
+        "chooseBranchMode": "waitForAll",
+        "output": "input1",
         "options": {}
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000035",
+      "id": "b0000000-0000-4000-8000-000000000041",
       "name": "Wait All Platforms Done",
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3,
-      "position": [7000, 400]
+      "position": [7060, 300]
     },
     {
       "parameters": {
@@ -982,20 +1115,25 @@
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
+            "row_number": "={{ $('Set Hosted Video URL').first().json.row_number }}",
             "Status": "Success",
             "Posted_At": "={{ $now.toISO() }}",
-            "Platforms": "Facebook, Instagram, TikTok",
-            "row_number": "={{ $('Prepare Final Payload').item.json.row_number }}"
+            "Platforms": "Facebook x3, Instagram Reels, TikTok",
+            "Video_URL": "={{ $('Set Hosted Video URL').first().json.hosted_video_url }}",
+            "Error_Details": ""
           },
           "matchingColumns": ["row_number"]
         },
         "options": {}
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000036",
+      "id": "b0000000-0000-4000-8000-000000000042",
       "name": "Update Sheet - Success",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
-      "position": [7240, 400],
+      "position": [7280, 300],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "google-sheets-cred",
@@ -1009,22 +1147,13 @@
         "url": "https://notify-api.line.me/api/notify",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Content-Type",
-              "value": "application/x-www-form-urlencoded"
-            }
-          ]
-        },
         "sendBody": true,
         "contentType": "form-urlencoded",
         "bodyParameters": {
           "parameters": [
             {
               "name": "message",
-              "value": "=\n✅ VIDEO POSTED SUCCESSFULLY\n━━━━━━━━━━━━━━━━━━━\nCharacter: {{ $('Prepare Final Payload').item.json.character }}\nTopic: {{ $('Prepare Final Payload').item.json.topic }}\nPlatforms: Facebook (3 Pages), Instagram Reels, TikTok\nTime: {{ $now.toISO() }}\nRow: {{ $('Prepare Final Payload').item.json.row_number }}\n━━━━━━━━━━━━━━━━━━━"
+              "value": "=\n✅ โพสต์วิดีโอสำเร็จ\n━━━━━━━━━━━━━━━\nCharacter: {{ $('Set Hosted Video URL').first().json.character }}\nTopic: {{ $('Set Hosted Video URL').first().json.topic }}\nPlatforms: Facebook x3, Instagram Reels, TikTok\nSheet row: {{ $('Set Hosted Video URL').first().json.row_number }}\nเวลา: {{ $now.setZone('Asia/Bangkok').toFormat('dd/MM/yyyy HH:mm') }}\n━━━━━━━━━━━━━━━"
             }
           ]
         },
@@ -1032,11 +1161,12 @@
           "timeout": 10000
         }
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000037",
+      "id": "b0000000-0000-4000-8000-000000000043",
       "name": "LINE Notify - Success",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [7480, 400],
+      "position": [7500, 300],
+      "onError": "continueRegularOutput",
       "credentials": {
         "httpHeaderAuth": {
           "id": "line-notify-cred",
@@ -1045,24 +1175,22 @@
       }
     },
     {
-      "parameters": {
-        "triggerOn": "workflowFailure"
-      },
-      "id": "a1b2c3d4-0001-4000-8000-000000000040",
+      "parameters": {},
+      "id": "b0000000-0000-4000-8000-000000000050",
       "name": "Error Trigger",
       "type": "n8n-nodes-base.errorTrigger",
       "typeVersion": 1,
-      "position": [0, 900]
+      "position": [0, 1200]
     },
     {
       "parameters": {
-        "jsCode": "const execution = $input.first().json.execution || {};\nconst workflow = $input.first().json.workflow || {};\n\nreturn [{\n  json: {\n    error_message: execution.error?.message || 'Unknown error',\n    error_node: execution.error?.node?.name || 'Unknown node',\n    workflow_name: workflow.name || 'Unknown workflow',\n    execution_id: execution.id || 'N/A',\n    execution_url: execution.url || '',\n    timestamp: new Date().toISOString()\n  }\n}];"
+        "jsCode": "// Errors thrown by this workflow are prefixed \"ROW:<n> | ...\" so the\n// handler can write the failure back to the exact sheet row. Failures from\n// nodes that cannot carry that prefix still alert, just without a row update.\n\nconst payload = $input.first().json || {};\nconst execution = payload.execution || {};\nconst workflow = payload.workflow || {};\n\nconst message = (execution.error && execution.error.message) || 'Unknown error';\nconst nodeName = (execution.error && execution.error.node && execution.error.node.name) || 'Unknown node';\n\nconst rowMatch = message.match(/ROW:(\\d+)/);\nconst rowNumber = rowMatch ? parseInt(rowMatch[1], 10) : null;\nconst cleanMessage = message.replace(/^ROW:\\d+\\s*\\|\\s*/, '');\n\n// A safety-filter block is a content problem the operator must fix in the\n// sheet, not an infrastructure fault — label it separately so it is obvious.\nconst isSafetyBlock = /safety filter|public figure|content policy/i.test(message);\n\nreturn [{\n  json: {\n    error_message: cleanMessage,\n    error_node: nodeName,\n    workflow_name: workflow.name || 'Unknown workflow',\n    execution_id: execution.id || 'N/A',\n    execution_url: execution.url || '',\n    row_number: rowNumber,\n    has_row: rowNumber !== null,\n    failure_kind: isSafetyBlock ? 'Blocked' : 'Failed',\n    timestamp: new Date().toISOString()\n  }\n}];"
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000041",
+      "id": "b0000000-0000-4000-8000-000000000051",
       "name": "Extract Error Details",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [240, 900]
+      "position": [220, 1200]
     },
     {
       "parameters": {
@@ -1070,22 +1198,13 @@
         "url": "https://notify-api.line.me/api/notify",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Content-Type",
-              "value": "application/x-www-form-urlencoded"
-            }
-          ]
-        },
         "sendBody": true,
         "contentType": "form-urlencoded",
         "bodyParameters": {
           "parameters": [
             {
               "name": "message",
-              "value": "=\n🚨 WORKFLOW ERROR ALERT\n━━━━━━━━━━━━━━━━━━━\nWorkflow: {{ $json.workflow_name }}\nFailed Node: {{ $json.error_node }}\nError: {{ $json.error_message }}\nExecution ID: {{ $json.execution_id }}\nURL: {{ $json.execution_url }}\nTime: {{ $json.timestamp }}\n━━━━━━━━━━━━━━━━━━━\nPlease check n8n dashboard immediately."
+              "value": "=\n🚨 Workflow ล้มเหลว [{{ $json.failure_kind }}]\n━━━━━━━━━━━━━━━\nWorkflow: {{ $json.workflow_name }}\nNode: {{ $json.error_node }}\nSheet row: {{ $json.has_row ? $json.row_number : 'ไม่ทราบ' }}\nError: {{ $json.error_message }}\n━━━━━━━━━━━━━━━\n{{ $json.failure_kind === 'Blocked' ? '⚠️ ถูกบล็อกเพราะรูปอ้างอิง (Reference_Image) เข้าข่ายบุคคลสาธารณะ และ fallback แบบไม่ใช้รูปก็ยังไม่ผ่าน — ต้องเปลี่ยนรูปในชีตแถวนี้เป็นตัวละครต้นฉบับ/นายแบบที่ได้รับอนุญาต' : 'ตรวจสอบ n8n dashboard' }}\n{{ $json.execution_url }}"
             }
           ]
         },
@@ -1093,17 +1212,48 @@
           "timeout": 10000
         }
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000042",
+      "id": "b0000000-0000-4000-8000-000000000052",
       "name": "LINE Notify - Error Alert",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [480, 900],
+      "position": [440, 1200],
+      "onError": "continueRegularOutput",
       "credentials": {
         "httpHeaderAuth": {
           "id": "line-notify-cred",
           "name": "LINE Notify Token"
         }
       }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "has-row",
+              "leftValue": "={{ $('Extract Error Details').first().json.has_row }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b0000000-0000-4000-8000-000000000053",
+      "name": "Row Number Known?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [660, 1200]
     },
     {
       "parameters": {
@@ -1121,19 +1271,23 @@
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
-            "Status": "Failed",
-            "Error_Details": "={{ $json.error_node }}: {{ $json.error_message }}",
-            "Failed_At": "={{ $json.timestamp }}"
+            "row_number": "={{ $('Extract Error Details').first().json.row_number }}",
+            "Status": "={{ $('Extract Error Details').first().json.failure_kind }}",
+            "Error_Details": "={{ $('Extract Error Details').first().json.error_node }}: {{ $('Extract Error Details').first().json.error_message }}",
+            "Failed_At": "={{ $('Extract Error Details').first().json.timestamp }}"
           },
           "matchingColumns": ["row_number"]
         },
         "options": {}
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000043",
+      "id": "b0000000-0000-4000-8000-000000000054",
       "name": "Update Sheet - Failed",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
-      "position": [720, 900],
+      "position": [880, 1120],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "google-sheets-cred",
@@ -1144,495 +1298,174 @@
   ],
   "connections": {
     "Daily 8AM Trigger": {
-      "main": [
-        [
-          {
-            "node": "Read Content Sheet",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "Read Content Sheet", "type": "main", "index": 0 }]]
     },
     "Read Content Sheet": {
-      "main": [
-        [
-          {
-            "node": "Filter Pending or Empty",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "Filter Pending or Empty", "type": "main", "index": 0 }]]
     },
     "Filter Pending or Empty": {
-      "main": [
-        [
-          {
-            "node": "Extract Input Fields",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "Extract Input Fields", "type": "main", "index": 0 }]]
     },
     "Extract Input Fields": {
-      "main": [
-        [
-          {
-            "node": "AI Prompt Expander",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "AI Prompt Expander", "type": "main", "index": 0 }]]
     },
     "AI Prompt Expander": {
-      "main": [
-        [
-          {
-            "node": "Store Expanded Prompt",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "Sanitize Prompt", "type": "main", "index": 0 }]]
     },
-    "Store Expanded Prompt": {
-      "main": [
-        [
-          {
-            "node": "AI Script Generator",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+    "Sanitize Prompt": {
+      "main": [[{ "node": "AI Script Generator", "type": "main", "index": 0 }]]
     },
     "AI Script Generator": {
-      "main": [
-        [
-          {
-            "node": "Parse & Store Scripts",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "Parse & Store Scripts", "type": "main", "index": 0 }]]
     },
     "Parse & Store Scripts": {
       "main": [
         [
-          {
-            "node": "Generate Voice (ElevenLabs)",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "Submit Video Generation (Kling AI)",
-            "type": "main",
-            "index": 0
-          }
+          { "node": "Generate Voice (ElevenLabs)", "type": "main", "index": 0 },
+          { "node": "Init Video Attempt", "type": "main", "index": 0 }
         ]
       ]
     },
     "Generate Voice (ElevenLabs)": {
-      "main": [
-        [
-          {
-            "node": "Merge Voice + Video",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "Merge Voice + Video", "type": "main", "index": 0 }]]
     },
-    "Submit Video Generation (Kling AI)": {
+    "Init Video Attempt": {
+      "main": [[{ "node": "Submit Video Generation", "type": "main", "index": 0 }]]
+    },
+    "Submit Video Generation": {
+      "main": [[{ "node": "Evaluate Submit Response", "type": "main", "index": 0 }]]
+    },
+    "Evaluate Submit Response": {
+      "main": [[{ "node": "Submit Accepted?", "type": "main", "index": 0 }]]
+    },
+    "Submit Accepted?": {
       "main": [
-        [
-          {
-            "node": "Store Video Task ID",
-            "type": "main",
-            "index": 0
-          }
-        ]
+        [{ "node": "Store Video Task ID", "type": "main", "index": 0 }],
+        [{ "node": "Build Fallback Payload", "type": "main", "index": 0 }]
       ]
     },
     "Store Video Task ID": {
-      "main": [
-        [
-          {
-            "node": "Wait 60s for Video",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "Wait 60s for Video", "type": "main", "index": 0 }]]
     },
     "Wait 60s for Video": {
-      "main": [
-        [
-          {
-            "node": "Check Video Status",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "Check Video Status", "type": "main", "index": 0 }]]
     },
     "Check Video Status": {
-      "main": [
-        [
-          {
-            "node": "Evaluate Video Status",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "Evaluate Video Status", "type": "main", "index": 0 }]]
     },
     "Evaluate Video Status": {
+      "main": [[{ "node": "Route Video Status", "type": "main", "index": 0 }]]
+    },
+    "Route Video Status": {
       "main": [
-        [
-          {
-            "node": "Video Ready?",
-            "type": "main",
-            "index": 0
-          }
-        ]
+        [{ "node": "Download Video MP4", "type": "main", "index": 0 }],
+        [{ "node": "Wait 60s for Video", "type": "main", "index": 0 }],
+        [{ "node": "Build Fallback Payload", "type": "main", "index": 0 }],
+        [{ "node": "Video Generation Failed", "type": "main", "index": 0 }]
       ]
     },
-    "Video Ready?": {
-      "main": [
-        [
-          {
-            "node": "Download Video MP4",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Wait 60s for Video",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+    "Build Fallback Payload": {
+      "main": [[{ "node": "Submit Video Generation", "type": "main", "index": 0 }]]
     },
     "Download Video MP4": {
-      "main": [
-        [
-          {
-            "node": "Merge Voice + Video",
-            "type": "main",
-            "index": 1
-          }
-        ]
-      ]
+      "main": [[{ "node": "Merge Voice + Video", "type": "main", "index": 1 }]]
     },
     "Merge Voice + Video": {
-      "main": [
-        [
-          {
-            "node": "Combine & Prepare Binary",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "Combine & Prepare Binary", "type": "main", "index": 0 }]]
     },
     "Combine & Prepare Binary": {
-      "main": [
-        [
-          {
-            "node": "AI Caption & Hashtag Generator",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "AI Caption & Hashtag Generator", "type": "main", "index": 0 }]]
     },
     "AI Caption & Hashtag Generator": {
-      "main": [
-        [
-          {
-            "node": "Prepare Final Payload",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "Prepare Final Payload", "type": "main", "index": 0 }]]
     },
     "Prepare Final Payload": {
-      "main": [
-        [
-          {
-            "node": "Upload Video to Google Drive",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "Upload Video to Google Drive", "type": "main", "index": 0 }]]
     },
     "Upload Video to Google Drive": {
-      "main": [
-        [
-          {
-            "node": "Make Video Public",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "Make Video Public", "type": "main", "index": 0 }]]
     },
     "Make Video Public": {
-      "main": [
-        [
-          {
-            "node": "Set Hosted Video URL",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "Set Hosted Video URL", "type": "main", "index": 0 }]]
     },
     "Set Hosted Video URL": {
       "main": [
         [
-          {
-            "node": "Post to All Platforms",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Post to All Platforms": {
-      "main": [
-        [
-          {
-            "node": "Post to Facebook Page 1",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "IG Create Reel Container",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Post to TikTok",
-            "type": "main",
-            "index": 0
-          }
+          { "node": "Post to Facebook Page 1", "type": "main", "index": 0 },
+          { "node": "IG Create Reel Container", "type": "main", "index": 0 },
+          { "node": "Post to TikTok", "type": "main", "index": 0 }
         ]
       ]
     },
     "Post to Facebook Page 1": {
-      "main": [
-        [
-          {
-            "node": "Post to Facebook Page 2",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "Post to Facebook Page 2", "type": "main", "index": 0 }]]
     },
     "Post to Facebook Page 2": {
-      "main": [
-        [
-          {
-            "node": "Post to Facebook Page 3",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "Post to Facebook Page 3", "type": "main", "index": 0 }]]
     },
     "Post to Facebook Page 3": {
-      "main": [
-        [
-          {
-            "node": "Wait All Platforms Done",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "Wait All Platforms Done", "type": "main", "index": 0 }]]
     },
     "IG Create Reel Container": {
-      "main": [
-        [
-          {
-            "node": "Store IG Container ID",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "Store IG Container ID", "type": "main", "index": 0 }]]
     },
     "Store IG Container ID": {
-      "main": [
-        [
-          {
-            "node": "Wait 30s for IG",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "Wait 30s for IG", "type": "main", "index": 0 }]]
     },
     "Wait 30s for IG": {
-      "main": [
-        [
-          {
-            "node": "Check IG Container Status",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "Check IG Container Status", "type": "main", "index": 0 }]]
     },
     "Check IG Container Status": {
-      "main": [
-        [
-          {
-            "node": "IG Container Ready?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "Evaluate IG Container", "type": "main", "index": 0 }]]
+    },
+    "Evaluate IG Container": {
+      "main": [[{ "node": "IG Container Ready?", "type": "main", "index": 0 }]]
     },
     "IG Container Ready?": {
       "main": [
-        [
-          {
-            "node": "IG Publish Reel",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Wait 30s for IG",
-            "type": "main",
-            "index": 0
-          }
-        ]
+        [{ "node": "IG Publish Reel", "type": "main", "index": 0 }],
+        [{ "node": "Wait 30s for IG", "type": "main", "index": 0 }]
       ]
     },
     "IG Publish Reel": {
-      "main": [
-        [
-          {
-            "node": "Wait All Platforms Done",
-            "type": "main",
-            "index": 1
-          }
-        ]
-      ]
+      "main": [[{ "node": "Wait All Platforms Done", "type": "main", "index": 1 }]]
     },
     "Post to TikTok": {
-      "main": [
-        [
-          {
-            "node": "Wait All Platforms Done",
-            "type": "main",
-            "index": 2
-          }
-        ]
-      ]
+      "main": [[{ "node": "Wait All Platforms Done", "type": "main", "index": 2 }]]
     },
     "Wait All Platforms Done": {
-      "main": [
-        [
-          {
-            "node": "Update Sheet - Success",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "Update Sheet - Success", "type": "main", "index": 0 }]]
     },
     "Update Sheet - Success": {
-      "main": [
-        [
-          {
-            "node": "LINE Notify - Success",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "LINE Notify - Success", "type": "main", "index": 0 }]]
     },
     "Error Trigger": {
-      "main": [
-        [
-          {
-            "node": "Extract Error Details",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "Extract Error Details", "type": "main", "index": 0 }]]
     },
     "Extract Error Details": {
-      "main": [
-        [
-          {
-            "node": "LINE Notify - Error Alert",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "LINE Notify - Error Alert", "type": "main", "index": 0 }]]
     },
     "LINE Notify - Error Alert": {
-      "main": [
-        [
-          {
-            "node": "Update Sheet - Failed",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "Row Number Known?", "type": "main", "index": 0 }]]
+    },
+    "Row Number Known?": {
+      "main": [[{ "node": "Update Sheet - Failed", "type": "main", "index": 0 }], []]
     }
   },
   "settings": {
     "executionOrder": "v1",
     "saveManualExecutions": true,
+    "saveExecutionProgress": true,
     "callerPolicy": "workflowsFromSameOwner",
-    "errorWorkflow": "a1b2c3d4-0001-4000-8000-000000000040",
-    "timezone": "Asia/Bangkok",
-    "saveExecutionProgress": true
+    "timezone": "Asia/Bangkok"
   },
   "staticData": null,
   "tags": [
-    {
-      "name": "automation",
-      "id": "1"
-    },
-    {
-      "name": "video-content",
-      "id": "2"
-    },
-    {
-      "name": "social-media",
-      "id": "3"
-    },
-    {
-      "name": "production",
-      "id": "4"
-    }
+    { "name": "automation", "id": "1" },
+    { "name": "video-content", "id": "2" },
+    { "name": "social-media", "id": "3" },
+    { "name": "production", "id": "4" }
   ],
   "pinData": {},
-  "versionId": "2"
+  "versionId": "3"
 }
